@@ -5,7 +5,7 @@ import {
 } from './index';
 
 const zone = (id: string) => PLACEHOLDER_ZONES.find(z => z.id === id)!;
-const FIN: Finance = { costPerM2: 1800, pricePerM2: 3000, efficiencyPct: 85, landPerM2: 600, permitPerM2: 50, engineeringPct: 4, contingencyPct: 5 };
+const FIN: Finance = { costPerM2: 1800, pricePerM2: 3000, efficiencyPct: 85, landPerM2: 600, permitPerM2: 50, engineeringPct: 4, contingencyPct: 5, parkingCostPerM2: 0 };
 const rect = (w: number, d: number): Pt[] => [[0, 0], [w, 0], [w, d], [0, d]];
 const study = (over: Partial<StudyInput> = {}) =>
   runStudy({ pts: rect(30, 25), street: [true, false, false, false], zone: zone('B'), floors: 4, aptSize: 125, finance: FIN, ...over });
@@ -163,8 +163,36 @@ describe('runStudy — edge cases', () => {
     expect(r.envelopeArea).toBeCloseTo(23 * 18);
   });
 
+  it('adds parking construction to costs and applies fees/contingency to it', () => {
+    const r = study({ finance: { ...FIN, parkingCostPerM2: 1000 } });
+    expect(r.costs.parkingArea).toBe(8 * 25);
+    expect(r.costs.parking).toBeCloseTo(200_000);
+    expect(r.costs.engineering).toBeCloseTo((2_160_000 + 200_000) * 0.04);
+    expect(r.costs.total).toBeCloseTo(2_864_400 + 200_000 * 1.09);
+    expect(runChecks(r, zone('B')).find(c => c.id === 'parking')!.detail).toContain('محسوبة في التكلفة');
+  });
+
+  it('flags self-intersecting outlines as an error', () => {
+    const bowtie: Pt[] = [[0, 0], [30, 25], [30, 0], [0, 25]];
+    const r = study({ pts: bowtie });
+    expect(r.isSimple).toBe(false);
+    const checks = runChecks(r, zone('B'));
+    expect(checks.find(c => c.id === 'shape')!.status).toBe('bad');
+    expect(overallStatus(checks)).toBe('blocked');
+    expect(study().isSimple).toBe(true);
+  });
+
   it('rejects polygons with fewer than 3 vertices', () => {
     expect(() => study({ pts: [[0, 0], [1, 0]], street: [true, false] })).toThrow();
+  });
+});
+
+describe('Arabic counts', () => {
+  it('follows number agreement', async () => {
+    const { countAr } = await import('./checks');
+    const w = { one: 'موقف واحد', two: 'موقفان', plural: 'مواقف', acc: 'موقفاً' };
+    expect([0, 1, 2, 3, 10, 11, 25, 103].map(n => countAr(n, w)))
+      .toEqual(['0 مواقف', 'موقف واحد', 'موقفان', '3 مواقف', '10 مواقف', '11 موقفاً', '25 موقفاً', '103 مواقف']);
   });
 });
 

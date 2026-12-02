@@ -1,4 +1,4 @@
-import { area, isConvex, reversedEdgeIndex, signedArea, type Pt } from './geometry';
+import { area, isConvex, isSimple, reversedEdgeIndex, signedArea, type Pt } from './geometry';
 import { footprintOf, offsetInward, regionArea, type Region } from './offset';
 import type { ZoneRule } from './rules';
 
@@ -20,6 +20,11 @@ export interface Finance {
   engineeringPct: number;
   /** Contingency, % of construction cost. */
   contingencyPct: number;
+  /**
+   * Cost per m² of parking area (basement / structured), PARKING_SPACE_M2 per space.
+   * 0 = parking not costed. Engineering and contingency % also apply to it.
+   */
+  parkingCostPerM2: number;
 }
 
 export interface StudyInput {
@@ -64,13 +69,15 @@ export interface StudyResult {
   parking: number;
   hasStreet: boolean;
   isConvex: boolean;
+  /** False when the outline crosses itself or has zero-length edges (results unreliable). */
+  isSimple: boolean;
   /** Per-edge values in the input's edge order. */
   edgeRoles: EdgeRole[];
   /** True where the role came from roleOverride. */
   edgeRoleManual: boolean[];
   edgeSetbacks: number[];
   edgeLengths: number[];
-  costs: { construction: number; land: number; permits: number; engineering: number; contingency: number; total: number };
+  costs: { construction: number; parking: number; parkingArea: number; land: number; permits: number; engineering: number; contingency: number; total: number };
   revenue: number;
   /** Revenue minus construction only. */
   surplus: number;
@@ -149,11 +156,14 @@ export function runStudy(input: StudyInput): StudyResult {
   const parking = Math.ceil(apartments * z.parkingPerUnit);
 
   const construction = gfa * f.costPerM2;
+  const parkingArea = parking * PARKING_SPACE_M2;
+  const parkingCost = parkingArea * (f.parkingCostPerM2 ?? 0);
+  const works = construction + parkingCost;
   const land = landArea * f.landPerM2;
   const permits = gfa * f.permitPerM2;
-  const engineering = (construction * f.engineeringPct) / 100;
-  const contingency = (construction * f.contingencyPct) / 100;
-  const total = construction + land + permits + engineering + contingency;
+  const engineering = (works * f.engineeringPct) / 100;
+  const contingency = (works * f.contingencyPct) / 100;
+  const total = works + land + permits + engineering + contingency;
   const revenue = sellable * f.pricePerM2;
   const profit = revenue - total;
 
@@ -168,8 +178,8 @@ export function runStudy(input: StudyInput): StudyResult {
   return {
     landArea, envelope, envelopeArea, coverageArea, floorArea, governs, footprint,
     requestedFloors, floors, heightM: floors * FLOOR_HEIGHT_M, gfa, sellable, aptsPerFloor, apartments, parking,
-    hasStreet, isConvex: isConvex(P), edgeRoles, edgeRoleManual, edgeSetbacks, edgeLengths,
-    costs: { construction, land, permits, engineering, contingency, total },
+    hasStreet, isConvex: isConvex(P), isSimple: isSimple(P), edgeRoles, edgeRoleManual, edgeSetbacks, edgeLengths,
+    costs: { construction, parking: parkingCost, parkingArea, land, permits, engineering, contingency, total },
     revenue, surplus: revenue - construction, profit,
     margin: revenue > 0 ? profit / revenue : 0,
     roi: total > 0 ? profit / total : 0,

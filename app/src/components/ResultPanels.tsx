@@ -1,6 +1,7 @@
-import type { Dispatch, ReactNode } from 'react';
+import { useState, type Dispatch, type ReactNode } from 'react';
 import { overallStatus, PARKING_SPACE_M2, type Check, type Finance, type StudyResult } from '../engine';
 import { fmt } from '../lib/format';
+import { FIN_FIELDS, type FinField } from '../lib/finance';
 import type { Action } from '../state/study';
 
 export function Tiles({ r }: { r: StudyResult }) {
@@ -54,15 +55,30 @@ export function ChecksPanel({ checks }: { checks: Check[] }) {
   );
 }
 
-const FIN_FIELDS: { key: keyof Finance; label: string; step: number }[] = [
-  { key: 'costPerM2', label: 'تكلفة البناء للمتر (شيكل)', step: 50 },
-  { key: 'pricePerM2', label: 'سعر بيع المتر (شيكل)', step: 50 },
-  { key: 'efficiencyPct', label: 'كفاءة المساحة القابلة للبيع (%)', step: 1 },
-  { key: 'landPerM2', label: 'سعر متر الأرض (شيكل)', step: 50 },
-  { key: 'permitPerM2', label: 'رسوم الترخيص والنقابة (شيكل/م² بناء)', step: 5 },
-  { key: 'engineeringPct', label: 'أتعاب التصميم والإشراف (% من البناء)', step: 0.5 },
-  { key: 'contingencyPct', label: 'احتياطي طوارئ (% من البناء)', step: 0.5 },
-];
+/** Number input that lets the user type freely and only commits valid values. */
+export function FinanceField({ f, value, onCommit, idPrefix = 'f' }: {
+  f: FinField; value: number; onCommit: (v: number) => void; idPrefix?: string;
+}) {
+  const [text, setText] = useState(String(value));
+  const [prev, setPrev] = useState(value);
+  if (value !== prev) { setPrev(value); setText(String(value)); }
+  const v = parseFloat(text);
+  const bad = text.trim() === '' || !Number.isFinite(v) || v < f.min || v > f.max;
+  const id = `${idPrefix}-${f.key}`;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{f.label}</label>
+      <input type="number" id={id} step={f.step} min={f.min} max={f.max} value={text} aria-invalid={bad || undefined}
+        aria-describedby={bad ? `${id}-err` : undefined}
+        onChange={e => {
+          setText(e.target.value);
+          const n = parseFloat(e.target.value);
+          if (Number.isFinite(n) && n >= f.min && n <= f.max) onCommit(n);
+        }} />
+      {bad && <span className="field-err" id={`${id}-err`}>القيمة بين {fmt(f.min)} و{fmt(f.max)}</span>}
+    </div>
+  );
+}
 
 export function FinancePanel({ r, finance, dispatch }: { r: StudyResult; finance: Finance; dispatch: Dispatch<Action> }) {
   const c = r.costs, max = Math.max(c.total, r.revenue) || 1, w = (v: number) => `${((v / max) * 100).toFixed(2)}%`;
@@ -73,14 +89,10 @@ export function FinancePanel({ r, finance, dispatch }: { r: StudyResult; finance
         <div>
           <div className="fin-inputs">
             {FIN_FIELDS.map(f => (
-              <div className="field" key={f.key}>
-                <label htmlFor={`f-${f.key}`}>{f.label}</label>
-                <input type="number" id={`f-${f.key}`} step={f.step} value={finance[f.key]}
-                  onChange={e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) dispatch({ type: 'setFinance', key: f.key, v }); }} />
-              </div>
+              <FinanceField key={f.key} f={f} value={finance[f.key]} onCommit={v => dispatch({ type: 'setFinance', key: f.key, v })} />
             ))}
           </div>
-          <p className="note" style={{ marginTop: 12 }}>كل الأسعار هنا أمثلة للتجربة وليست أسعار سوق. التمويل والضرائب وتكلفة القبو والمواقف غير محسوبة بعد.</p>
+          <p className="note" style={{ marginTop: 12 }}>الأسعار الافتراضية أمثلة للتجربة وليست أسعار سوق؛ عدّلها حسب المشروع، أو اضبط افتراضات المكتب من «الإعدادات». التمويل والضرائب غير محسوبة.</p>
         </div>
         <div className="stack" style={{ gap: 14 }}>
           <div className="bars">
@@ -88,6 +100,7 @@ export function FinancePanel({ r, finance, dispatch }: { r: StudyResult; finance
               <div className="lbl"><span>التكلفة الكلية</span><span className="num">{fmt(c.total)} ₪</span></div>
               <div className="bar">
                 <span className="seg-build" style={{ width: w(c.construction) }} />
+                <span className="seg-park" style={{ width: w(c.parking) }} />
                 <span className="seg-land" style={{ width: w(c.land) }} />
                 <span className="seg-fees" style={{ width: w(c.permits + c.engineering) }} />
                 <span className="seg-cont" style={{ width: w(c.contingency) }} />
@@ -95,6 +108,7 @@ export function FinancePanel({ r, finance, dispatch }: { r: StudyResult; finance
             </div>
             <div className="bar-legend">
               <span><i className="seg-build" />البناء {fmt(c.construction)}</span>
+              {c.parking > 0 && <span><i className="seg-park" />المواقف {fmt(c.parking)}</span>}
               <span><i className="seg-land" />الأرض {fmt(c.land)}</span>
               <span><i className="seg-fees" />رسوم وأتعاب {fmt(c.permits + c.engineering)}</span>
               <span><i className="seg-cont" />طوارئ {fmt(c.contingency)}</span>

@@ -1,64 +1,100 @@
-import { useMemo } from 'react';
-import { FLOOR_HEIGHT_M, PLACEHOLDER_ZONES, runChecks, runStudy } from './engine';
-import { InputsPanel } from './components/InputsPanel';
-import { IsoView } from './components/IsoView';
-import { PlanView } from './components/PlanView';
-import { ChecksPanel, FinancePanel, Tiles } from './components/ResultPanels';
-import { fmt } from './lib/format';
-import { useStudy } from './state/study';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { useState } from 'react';
+import { repo } from './data';
+import { href, useRoute, type Route } from './lib/router';
+import { HelpPage } from './pages/HelpPage';
+import { ProjectsPage } from './pages/ProjectsPage';
+import { ReportPage } from './pages/ReportPage';
+import { RulesPage } from './pages/RulesPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { SignInPage } from './pages/SignInPage';
+import { StudyPage } from './pages/StudyPage';
+import { useSession } from './state/session';
+
+const NAV: { name: Route['name']; label: string; to: string }[] = [
+  { name: 'projects', label: 'الدراسات', to: href.projects() },
+  { name: 'rules', label: 'الاشتراطات', to: href.rules() },
+  { name: 'settings', label: 'الإعدادات', to: href.settings() },
+  { name: 'help', label: 'المساعدة', to: href.help() },
+];
 
 export default function App() {
-  const [s, dispatch] = useStudy();
-  // Rules become database-backed in week 3; placeholders until then.
-  const zones = PLACEHOLDER_ZONES;
-  const zone = zones.find(z => z.id === s.zoneId) ?? zones[0];
+  const route = useRoute();
+  const { session, loading, error } = useSession();
 
-  const r = useMemo(() => runStudy({
-    pts: s.pts, street: s.street, roleOverride: s.roleOverride, zone,
-    floors: s.floors, aptSize: s.aptSize, finance: s.finance,
-  }), [s.pts, s.street, s.roleOverride, zone, s.floors, s.aptSize, s.finance]);
-  const checks = useMemo(() => runChecks(r, zone), [r, zone]);
+  let body;
+  if (loading) body = <div className="panel empty"><p>جارٍ التحميل…</p></div>;
+  else if (error) body = (
+    <div className="panel empty" role="alert">
+      <p className="bad-text">{error}</p>
+      <div className="actions">
+        <button className="btn ghost small" onClick={() => window.location.reload()}>إعادة المحاولة</button>
+        {repo.mode === 'supabase' && <button className="btn ghost small" onClick={() => void repo.signOut().then(() => window.location.reload())}>تسجيل الخروج</button>}
+      </div>
+    </div>
+  );
+  else if (!session) body = <SignInPage />;
+  else body = <Page route={route} />;
+
+  const active = route.name === 'study' || route.name === 'report' ? 'projects' : route.name;
 
   return (
     <div className="wrap">
       <header className="top">
         <div className="brand">
-          <h1>بُنيان</h1><span className="latin">BUNYAN</span>
+          <h1><a href={href.projects()}>بُنيان</a></h1><span className="latin">BUNYAN</span>
           <p>من الأرض إلى المشروع: دراسة أولية لقطعة أرض</p>
         </div>
-        <span className="pill">نسخة تطوير • الاشتراطات والأسعار افتراضية</span>
-      </header>
-
-      <main style={{ marginTop: 16 }}>
-        <div className="grid-main">
-          <InputsPanel s={s} dispatch={dispatch} zones={zones} zone={zone} />
-          <div className="stack">
-            <div className="views">
-              <div className="panel">
-                <div className="view-head"><h2>المخطط الأولي</h2>
-                  <div className="legend">
-                    <span><i style={{ background: 'var(--plot)', border: '1px solid var(--plot-line)' }} />حدود الأرض</span>
-                    <span><i style={{ border: '1.5px dashed var(--ochre)' }} />خط الارتداد</span>
-                    <span><i style={{ background: 'var(--teal-soft)', border: '1px solid var(--teal)' }} />البناء</span>
-                    <span><i style={{ background: 'var(--street)' }} />شارع</span>
-                  </div>
-                </div>
-                <PlanView pts={s.pts} street={s.street} r={r} dispatch={dispatch} />
-                <p className="hint">اسحب الزوايا لتعديل شكل الأرض. اضغط على أي ضلع لتحديده كواجهة على شارع. (*) نوع ضلع محدد يدوياً.</p>
-              </div>
-              <div className="panel">
-                <div className="view-head"><h2>الكتلة البنائية</h2>
-                  <span className="hint num">{r.floors} × {FLOOR_HEIGHT_M} = {fmt(r.heightM, 1)} m</span></div>
-                <IsoView pts={s.pts} street={s.street} r={r} />
-                <p className="hint">ارتفاع الطابق المفترض {FLOOR_HEIGHT_M} م. الكتلة توضيحية بمساحة الطابق المسموحة.</p>
-              </div>
-            </div>
-            <Tiles r={r} />
-            <ChecksPanel checks={checks} />
+        {session && (
+          <div className="account">
+            <span className="office-name">{session.office.name}</span>
+            {repo.mode === 'supabase' && <button className="btn ghost small" onClick={() => void repo.signOut()}>خروج</button>}
           </div>
-        </div>
-        <FinancePanel r={r} finance={s.finance} dispatch={dispatch} />
-      </main>
+        )}
+      </header>
+      {session && (
+        <nav className="tabs" aria-label="الأقسام">
+          {NAV.map(n => <a key={n.name} href={n.to} aria-current={active === n.name ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+      )}
+      {repo.mode === 'local' && session && (
+        <p className="mode-note">وضع محلي: البيانات محفوظة في هذا المتصفح فقط. الاشتراطات الحالية قيم تجريبية غير موثقة.</p>
+      )}
+      {session?.invitation && <InvitationBanner orgName={session.invitation.orgName} />}
+      <main><ErrorBoundary resetKey={window.location.hash}>{body}</ErrorBoundary></main>
+    </div>
+  );
+}
+
+function Page({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'projects': return <ProjectsPage />;
+    case 'study': return <StudyPage id={route.id} />;
+    case 'report': return <ReportPage key={`${route.id}/${route.reportId ?? ''}`} id={route.id} reportId={route.reportId} />;
+    case 'rules': return <RulesPage />;
+    case 'settings': return <SettingsPage />;
+    case 'help': return <HelpPage />;
+    default:
+      return <div className="panel empty"><p>الصفحة غير موجودة.</p><a className="btn ghost" href={href.projects()}>العودة إلى الدراسات</a></div>;
+  }
+}
+
+function InvitationBanner({ orgName }: { orgName: string }) {
+  const { refresh } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const accept = async () => {
+    if (!window.confirm(`الانضمام إلى «${orgName}» كمهندس؟ ستعمل على دراسات ذلك المكتب بدلاً من مكتبك الحالي.`)) return;
+    setBusy(true); setErr('');
+    try { await repo.acceptInvitation(); await refresh(); window.location.hash = href.projects(); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="note invite-banner" role="status">
+      <span>دعاك مكتب «{orgName}» للانضمام إليه.</span>
+      <button className="btn small" onClick={accept} disabled={busy}>انضمام</button>
+      {err && <span className="bad-text">{err}</span>}
     </div>
   );
 }

@@ -1,8 +1,9 @@
-import { useEffect, useReducer } from 'react';
 import { normalizeCCW, type DxfImport, type EdgeRole, type Finance, type Pt } from '../engine';
+import type { NewProject, ProjectPatch, ProjectRecord } from '../data';
 
-/** Everything the user enters for one plot study. Saved locally until the backend lands (week 3). */
+/** Everything the user edits in one plot study (the editable part of a ProjectRecord). */
 export interface StudyState {
+  name: string;
   pts: Pt[];
   street: boolean[];
   /** Manual edge role per edge; null = automatic. */
@@ -17,6 +18,7 @@ export interface StudyState {
 }
 
 export const DEFAULT_STUDY: StudyState = {
+  name: 'دراسة جديدة',
   pts: [[0, 0], [31.3, 0], [30.3, 25], [1, 24.5]],
   street: [true, false, false, false],
   roleOverride: [null, null, null, null],
@@ -26,7 +28,7 @@ export const DEFAULT_STUDY: StudyState = {
   municipality: 'bethlehem',
   basin: '',
   parcel: '',
-  finance: { costPerM2: 1800, pricePerM2: 3000, efficiencyPct: 85, landPerM2: 600, permitPerM2: 50, engineeringPct: 4, contingencyPct: 5 },
+  finance: { costPerM2: 1800, pricePerM2: 3000, efficiencyPct: 85, landPerM2: 600, permitPerM2: 50, engineeringPct: 4, contingencyPct: 5, parkingCostPerM2: 1500 },
 };
 
 export type Action =
@@ -40,7 +42,7 @@ export type Action =
   | { type: 'addVertex' }
   | { type: 'applyRect'; w: number; d: number }
   | { type: 'importDxf'; data: DxfImport }
-  | { type: 'set'; patch: Partial<Pick<StudyState, 'zoneId' | 'floors' | 'aptSize' | 'basin' | 'parcel'>> }
+  | { type: 'set'; patch: Partial<Pick<StudyState, 'name' | 'zoneId' | 'floors' | 'aptSize' | 'basin' | 'parcel'>> }
   | { type: 'setFinance'; key: keyof Finance; v: number };
 
 /** Re-orient CCW, carrying the per-edge street and role flags with their edges. */
@@ -106,27 +108,34 @@ export function reducer(s: StudyState, a: Action): StudyState {
   }
 }
 
-const KEY = 'bunyan-study-v2';
-
-function load(): StudyState {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULT_STUDY;
-    const d = JSON.parse(raw) as Partial<StudyState>;
-    if (!Array.isArray(d.pts) || d.pts.length < 3) return DEFAULT_STUDY;
-    const s = { ...DEFAULT_STUDY, ...d, finance: { ...DEFAULT_STUDY.finance, ...d.finance } } as StudyState;
-    const n = s.pts.length;
-    const fit = <T,>(arr: T[] | undefined, fill: T) => Array.from({ length: n }, (_, i) => arr?.[i] ?? fill);
-    return normalize({ ...s, street: fit(s.street, false), roleOverride: fit(s.roleOverride, null) });
-  } catch {
-    return DEFAULT_STUDY;
-  }
+export function studyFromProject(p: ProjectRecord): StudyState {
+  const n = p.pts.length;
+  const fit = <T,>(arr: T[] | undefined, fill: T) => Array.from({ length: n }, (_, i) => arr?.[i] ?? fill);
+  return normalize({
+    name: p.name,
+    pts: p.pts,
+    street: fit(p.street, false),
+    roleOverride: fit(p.roleOverride, null),
+    zoneId: p.zoneCode,
+    floors: p.floors,
+    aptSize: p.aptSize,
+    municipality: p.municipalityId,
+    basin: p.basin,
+    parcel: p.parcel,
+    // studies saved before parking was costed keep 0 so their results don't change silently
+    finance: { ...DEFAULT_STUDY.finance, parkingCostPerM2: 0, ...(p.finance as Partial<Finance>) },
+  });
 }
 
-export function useStudy() {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
-  useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
-  }, [state]);
-  return [state, dispatch] as const;
+export function studyToPatch(s: StudyState): ProjectPatch {
+  return {
+    name: s.name, pts: s.pts, street: s.street, roleOverride: s.roleOverride, zoneCode: s.zoneId,
+    floors: s.floors, aptSize: s.aptSize, municipalityId: s.municipality, basin: s.basin, parcel: s.parcel, finance: s.finance,
+  };
+}
+
+/** A new study, using the office's default assumptions when set. */
+export function newProject(financeDefaults: Finance | null, name = DEFAULT_STUDY.name): NewProject {
+  const s = { ...DEFAULT_STUDY, name, finance: { ...DEFAULT_STUDY.finance, ...(financeDefaults ?? {}) } };
+  return { ...(studyToPatch(s) as Required<ProjectPatch>), zoneSnapshot: null, dxfPath: null };
 }

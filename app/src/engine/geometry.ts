@@ -79,3 +79,29 @@ export function normalizeCCW<T>(pts: readonly Pt[], edgeFlags: readonly T[]): { 
     edgeFlags: copy.map((_, j) => edgeFlags[reversedEdgeIndex(n, j)]),
   };
 }
+
+/** True when no two non-adjacent edges touch or cross (a valid plot outline). */
+export function isSimple(P: readonly Pt[]): boolean {
+  const n = P.length;
+  if (n < 3) return false;
+  const orient = (a: Pt, b: Pt, c: Pt) => {
+    const v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    return Math.abs(v) < 1e-9 ? 0 : Math.sign(v);
+  };
+  const onSeg = (a: Pt, b: Pt, p: Pt) =>
+    Math.min(a[0], b[0]) - 1e-9 <= p[0] && p[0] <= Math.max(a[0], b[0]) + 1e-9 &&
+    Math.min(a[1], b[1]) - 1e-9 <= p[1] && p[1] <= Math.max(a[1], b[1]) + 1e-9;
+  const cross = (a: Pt, b: Pt, c: Pt, d: Pt) => {
+    const o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
+    if (o1 !== o2 && o3 !== o4) return true;
+    return (o1 === 0 && onSeg(a, b, c)) || (o2 === 0 && onSeg(a, b, d)) || (o3 === 0 && onSeg(c, d, a)) || (o4 === 0 && onSeg(c, d, b));
+  };
+  for (let i = 0; i < n; i++) {
+    if (Math.hypot(P[(i + 1) % n][0] - P[i][0], P[(i + 1) % n][1] - P[i][1]) < 1e-6) return false; // zero-length edge
+    for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue; // adjacent edges share a vertex
+      if (cross(P[i], P[(i + 1) % n], P[j], P[(j + 1) % n])) return false;
+    }
+  }
+  return true;
+}

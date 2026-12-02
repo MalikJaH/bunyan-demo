@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from 'react';
-import { area, importDXF, type EdgeRole, type ZoneRule } from '../engine';
+import { area, countAr, importDXF, type EdgeRole, type ZoneRule } from '../engine';
 import { fmt } from '../lib/format';
 import type { Action, StudyState } from '../state/study';
 
@@ -8,11 +8,13 @@ interface Props {
   dispatch: Dispatch<Action>;
   zones: readonly ZoneRule[];
   zone: ZoneRule;
+  /** Called with the original file after a successful parse (for storage). */
+  onDxfFile?: (file: File) => void;
 }
 
 const DXF_HINT = 'ملف DXF بوحدة المتر، يُقرأ أكبر مضلّع مغلق فيه. ملفات DWG تُصدَّر إلى DXF أولاً.';
 
-export function InputsPanel({ s, dispatch, zones, zone }: Props) {
+export function InputsPanel({ s, dispatch, zones, zone, onDxfFile }: Props) {
   const [dxfMsg, setDxfMsg] = useState(DXF_HINT);
   const [rect, setRect] = useState({ w: 30, d: 25 });
   const n = s.pts.length;
@@ -24,7 +26,8 @@ export function InputsPanel({ s, dispatch, zones, zone }: Props) {
       const data = importDXF(String(rd.result));
       if (!data) { setDxfMsg('لم يُعثر على مضلّع مغلق في الملف. تأكد أن حدود الأرض مرسومة كـ Polyline.'); return; }
       dispatch({ type: 'importDxf', data });
-      setDxfMsg(`تمت قراءة «${file.name}»: ${data.pts.length} زوايا، ${fmt(area(data.pts))} م²${data.convertedFromMm ? ' (تم التحويل من مم إلى م)' : ''}. حدّد ضلع الشارع إن لزم.`);
+      onDxfFile?.(file);
+      setDxfMsg(`تمت قراءة «${file.name}»: ${countAr(data.pts.length, { one: 'زاوية واحدة', two: 'زاويتان', plural: 'زوايا', acc: 'زاوية' })}، ${fmt(area(data.pts))} م²${data.convertedFromMm ? ' (تم التحويل من مم إلى م)' : ''}. حدّد ضلع الشارع إن لزم.`);
     };
     rd.readAsText(file);
   };

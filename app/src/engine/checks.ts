@@ -17,6 +17,21 @@ export type Overall = 'compliant' | 'review' | 'blocked';
 const fmt = (n: number, d = 0) =>
   (isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+/**
+ * Arabic count phrase with number agreement:
+ * 1 → "<one>", 2 → "<two>", 3–10 → "n <plural>", 11+ → "n <singularAcc>" (tamyiz).
+ */
+export function countAr(n: number, w: { one: string; two: string; plural: string; acc: string }): string {
+  if (n === 0) return `0 ${w.plural}`;
+  if (n === 1) return w.one;
+  if (n === 2) return w.two;
+  if (n % 100 >= 3 && n % 100 <= 10) return `${n} ${w.plural}`;
+  return `${n} ${w.acc}`;
+}
+const SPACES = { one: 'موقف واحد', two: 'موقفان', plural: 'مواقف', acc: 'موقفاً' };
+const APTS = { one: 'شقة واحدة', two: 'شقتين', plural: 'شقق', acc: 'شقة' };
+const EDGES = { one: 'ضلع واحد', two: 'ضلعين', plural: 'أضلاع', acc: 'ضلعاً' };
+
 export function runChecks(r: StudyResult, z: ZoneRule): Check[] {
   const L: Check[] = [];
 
@@ -26,7 +41,7 @@ export function runChecks(r: StudyResult, z: ZoneRule): Check[] {
 
   const fronts = r.edgeRoles.filter(x => x === 'front').length;
   L.push(r.hasStreet || fronts > 0
-    ? { id: 'street', status: 'ok', label: 'محدد', title: 'الواجهة على الشارع', detail: `الارتداد الأمامي ${fmt(z.setbackFront, 1)} م على ${fronts} ضلع.` }
+    ? { id: 'street', status: 'ok', label: 'محدد', title: 'الواجهة على الشارع', detail: `الارتداد الأمامي ${fmt(z.setbackFront, 1)} م على ${countAr(fronts, EDGES)}.` }
     : { id: 'street', status: 'bad', label: 'ناقص', title: 'الواجهة على الشارع', detail: 'لم يُحدَّد أي ضلع على شارع. اضغط على الضلع المطل على الشارع في المخطط.' });
 
   L.push(r.governs === 'setbacks'
@@ -36,12 +51,14 @@ export function runChecks(r: StudyResult, z: ZoneRule): Check[] {
       : { id: 'coverage', status: 'bad', label: 'غير ممكن', title: 'المساحة القابلة للبناء', detail: 'الارتدادات لا تترك مساحة للبناء على هذه القطعة.' });
 
   L.push(r.requestedFloors > z.maxFloors
-    ? { id: 'floors', status: 'warn', label: 'تم التقليص', title: 'عدد الطوابق', detail: `الحد الأقصى في التصنيف ${z.maxFloors} طوابق، وتم الحساب على ${z.maxFloors}.` }
-    : { id: 'floors', status: 'ok', label: 'مطابق', title: 'عدد الطوابق', detail: `${r.floors} من أصل ${z.maxFloors} طوابق مسموحة.` });
+    ? { id: 'floors', status: 'warn', label: 'تم التقليص', title: 'عدد الطوابق', detail: `طُلب ${r.requestedFloors}، والحد الأقصى في التصنيف ${z.maxFloors}، فتم الحساب على ${z.maxFloors}.` }
+    : { id: 'floors', status: 'ok', label: 'مطابق', title: 'عدد الطوابق', detail: `${r.floors} من أصل ${z.maxFloors} مسموحة في التصنيف.` });
 
-  L.push({ id: 'parking', status: 'info', label: 'للتصميم', title: 'المواقف', detail: `${r.parking} موقف لـ ${r.apartments} شقة. تحتاج حوالي ${fmt(r.parking * PARKING_SPACE_M2)} م² في التسوية أو الطابق الأرضي، وهي غير محسوبة في التكلفة بعد.` });
+  L.push({ id: 'parking', status: 'info', label: 'للتصميم', title: 'المواقف', detail: `${countAr(r.parking, SPACES)} لـ ${countAr(r.apartments, { ...APTS, two: 'شقتين' })}. تحتاج حوالي ${fmt(r.parking * PARKING_SPACE_M2)} م² في التسوية أو الطابق الأرضي، ${r.costs.parking > 0 ? `وتكلفتها التقديرية ${fmt(r.costs.parking)} ₪ محسوبة في التكلفة.` : 'وتكلفتها غير محسوبة (أدخل تكلفة متر المواقف في حاسبة الجدوى).'}` });
 
-  if (!r.isConvex)
+  if (!r.isSimple)
+    L.push({ id: 'shape', status: 'bad', label: 'خطأ', title: 'حدود القطعة', detail: 'أضلاع القطعة متقاطعة أو فيها زاويتان متطابقتان. صحّح الزوايا قبل اعتماد النتائج.' });
+  else if (!r.isConvex)
     L.push({ id: 'shape', status: 'info', label: 'ملاحظة', title: 'شكل القطعة', detail: 'القطعة غير منتظمة (غير محدبة). خط الارتداد محسوب بإزاحة كل ضلع للداخل مع زوايا حادة، ويُنصح بمطابقته على المخطط.' });
 
   const s = z.source;

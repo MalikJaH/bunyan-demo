@@ -23,9 +23,10 @@ const NS = { vectorEffect: 'non-scaling-stroke' } as const;
 const MONO = 'IBM Plex Mono,monospace';
 const SANS = 'IBM Plex Sans Arabic,Tahoma';
 
-interface Props { pts: Pt[]; street: boolean[]; r: StudyResult; dispatch: Dispatch<Action> }
+/** Without `dispatch` the plan is a static drawing (reports, print). */
+interface Props { pts: Pt[]; street: boolean[]; r: StudyResult; dispatch?: Dispatch<Action>; label?: string }
 
-export function PlanView({ pts, street, r, dispatch }: Props) {
+export function PlanView({ pts, street, r, dispatch, label = 'مخطط الأرض والارتدادات' }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<{ i: number; vb: VB } | null>(null);
   const fitted = useMemo(() => fitViewBox(pts), [pts]);
@@ -40,7 +41,7 @@ export function PlanView({ pts, street, r, dispatch }: Props) {
     const q = p.matrixTransform(svg.getScreenCTM()!.inverse());
     return [q.x, -q.y];
   };
-  const endDrag = () => { if (drag) { setDrag(null); dispatch({ type: 'commitShape' }); } };
+  const endDrag = () => { if (drag) { setDrag(null); dispatch?.({ type: 'commitShape' }); } };
 
   const edge = (i: number) => {
     const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
@@ -56,9 +57,9 @@ export function PlanView({ pts, street, r, dispatch }: Props) {
   const nx = vb.x + vb.w - 26 * k, ny = vb.y + 30 * k, sx = vb.x + 18 * k, sy = vb.y + vb.h - 18 * k;
 
   return (
-    <svg ref={svgRef} className="plan" role="img" aria-label="مخطط الأرض والارتدادات"
+    <svg ref={svgRef} className="plan" role="img" aria-label={label}
       viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-      onPointerMove={e => { if (drag) dispatch({ type: 'movePt', i: drag.i, p: toPlan(e) }); }}
+      onPointerMove={e => { if (drag) dispatch?.({ type: 'movePt', i: drag.i, p: toPlan(e) }); }}
       onPointerUp={endDrag} onPointerCancel={endDrag}>
       {grid}
 
@@ -96,7 +97,7 @@ export function PlanView({ pts, street, r, dispatch }: Props) {
         );
       })}
 
-      {pts.map((a, i) => {
+      {dispatch && pts.map((a, i) => {
         const b = pts[(i + 1) % n];
         return (
           <line key={`hit${i}`} className="edge-hit" x1={a[0]} y1={-a[1]} x2={b[0]} y2={-b[1]} stroke="transparent" strokeWidth={16} {...NS}
@@ -105,7 +106,7 @@ export function PlanView({ pts, street, r, dispatch }: Props) {
           </line>
         );
       })}
-      {pts.map((p, i) => (
+      {dispatch && pts.map((p, i) => (
         <circle key={`v${i}`} className="vtx" cx={p[0]} cy={-p[1]} r={7 * k} fill="var(--surface)" stroke="var(--plot-line)" strokeWidth={2} {...NS}
           onPointerDown={e => { e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setDrag({ i, vb }); }} />
       ))}
