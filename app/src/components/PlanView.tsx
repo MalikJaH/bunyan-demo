@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type Dispatch } from 'react';
+import { useId, useMemo, useRef, useState, type Dispatch } from 'react';
 import { centroid, signedArea, type Pt, type Region, type StudyResult } from '../engine';
 import { fmt, ROLE_AR } from '../lib/format';
 import type { Action } from '../state/study';
@@ -28,6 +28,8 @@ interface Props { pts: Pt[]; street: boolean[]; r: StudyResult; dispatch?: Dispa
 
 export function PlanView({ pts, street, r, dispatch, label = 'مخطط الأرض والارتدادات' }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const hatchId = `hatch${useId().replace(/:/g, '')}`;
+  const lastTap = useRef<{ i: number; t: number } | null>(null);
   const [drag, setDrag] = useState<{ i: number; vb: VB } | null>(null);
   const fitted = useMemo(() => fitViewBox(pts), [pts]);
   const vb = drag ? drag.vb : fitted; // freeze framing while dragging
@@ -79,10 +81,17 @@ export function PlanView({ pts, street, r, dispatch, label = 'مخطط الأر�
         );
       })}
 
-      <polygon points={ring(pts)} fill="var(--plot)" stroke="var(--plot-line)" strokeWidth={2} {...NS} />
-      {r.envelope.map((e, j) => <polygon key={`env${j}`} points={ring(e)} fill="none" stroke="var(--ochre)" strokeWidth={1.8} strokeDasharray="7 5" {...NS} />)}
+      <defs>
+        <pattern id={hatchId} patternUnits="userSpaceOnUse" width={7 * k} height={7 * k} patternTransform="rotate(45)">
+          <line x1={0} y1={0} x2={0} y2={7 * k} stroke="var(--hatch)" strokeWidth={2.2 * k} />
+        </pattern>
+      </defs>
+      {/* setback zone = plot minus envelope, shown hatched */}
+      <polygon points={ring(pts)} fill="var(--plot)" />
+      <polygon points={ring(pts)} fill={`url(#${hatchId})`} stroke="var(--plot-line)" strokeWidth={2} {...NS} />
+      {r.envelope.map((e, j) => <polygon key={`env${j}`} points={ring(e)} fill="var(--plot)" stroke="var(--ochre)" strokeWidth={1.8} strokeDasharray="7 5" {...NS} />)}
       {r.footprint.map((f, j) => <polygon key={`fp${j}`} points={ring(f)} fill="var(--teal-soft)" stroke="var(--teal)" strokeWidth={2.2} {...NS} />)}
-      <FootprintLabel footprint={r.footprint} area={r.floorArea} k={k} />
+      <FootprintLabel footprint={r.footprint} area={r.floorArea} pct={r.landArea > 0 ? (r.floorArea / r.landArea) * 100 : 0} k={k} />
 
       {pts.map((_, i) => {
         const { a, b, dx, dy, out } = edge(i);
@@ -106,10 +115,54 @@ export function PlanView({ pts, street, r, dispatch, label = 'مخطط الأر�
           </line>
         );
       })}
+      {/* "+" at each edge midpoint: press and drag to create a corner exactly where it's dropped */}
+      {dispatch && !drag && pts.map((a, i) => {
+        const { b, L } = edge(i);
+        if (L < 44 * k) return null; // too short on screen — would crowd the corner handles
+        const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        return (
+          <g key={`add${i}`} className="vtx-add"
+            onPointerDown={e => {
+              e.preventDefault(); e.stopPropagation();
+              svgRef.current?.setPointerCapture(e.pointerId);
+              dispatch({ type: 'addVertex', edge: i, p: m });
+              setDrag({ i: i + 1, vb });
+            }}>
+            <title>اسحب لإضافة زاوية هنا</title>
+            <circle cx={m[0]} cy={-m[1]} r={14 * k} fill="transparent" />
+            <circle className="vtx-add-dot" cx={m[0]} cy={-m[1]} r={6 * k} fill="var(--surface)" stroke="var(--teal)" strokeWidth={1.5} {...NS} />
+            <path d={`M${m[0] - 3 * k},${-m[1]}h${6 * k}M${m[0]},${-m[1] - 3 * k}v${6 * k}`} stroke="var(--teal)" strokeWidth={1.6} strokeLinecap="round" {...NS} />
+          </g>
+        );
+      })}
       {dispatch && pts.map((p, i) => (
-        <circle key={`v${i}`} className="vtx" cx={p[0]} cy={-p[1]} r={7 * k} fill="var(--surface)" stroke="var(--plot-line)" strokeWidth={2} {...NS}
-          onPointerDown={e => { e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setDrag({ i, vb }); }} />
+        <g key={`v${i}`} className={`vtx${drag?.i === i ? ' active' : ''}`}
+          onPointerDown={e => {
+            e.preventDefault();
+            // double tap / double click on the same corner deletes it (dblclick events don't reach it under pointer capture)
+            const now = e.timeStamp, last = lastTap.current;
+            lastTap.current = { i, t: now };
+            if (last && last.i === i && now - last.t < 350 && n > 3) { lastTap.current = null; dispatch({ type: 'deleteVertex', i }); return; }
+            svgRef.current?.setPointerCapture(e.pointerId); setDrag({ i, vb });
+          }}>
+          <title>{n > 3 ? 'اسحب لتحريك الزاوية • نقرتان للحذف' : 'اسحب لتحريك الزاوية'}</title>
+          {/* large invisible target for fingers, small visible handle */}
+          <circle cx={p[0]} cy={-p[1]} r={18 * k} fill="transparent" />
+          <circle className="vtx-ring" cx={p[0]} cy={-p[1]} r={13 * k} fill="var(--teal)" opacity={0} />
+          <circle className="vtx-dot" cx={p[0]} cy={-p[1]} r={6.5 * k} fill="var(--surface)" stroke="var(--plot-line)" strokeWidth={2} {...NS} />
+        </g>
       ))}
+      {drag && (() => {
+        const p = pts[drag.i];
+        return (
+          <g style={{ pointerEvents: 'none' }}>
+            <rect x={p[0] + 14 * k} y={-p[1] - 30 * k} width={92 * k} height={20 * k} rx={5 * k} fill="var(--ink)" opacity={0.85} />
+            <text x={p[0] + 60 * k} y={-p[1] - 20 * k} fontSize={11 * k} textAnchor="middle" dominantBaseline="middle" fill="var(--surface)" fontFamily={MONO} direction="ltr">
+              {fmt(p[0], 1)}, {fmt(p[1], 1)}
+            </text>
+          </g>
+        );
+      })()}
 
       <g stroke="var(--ink)" fill="var(--ink)">
         <line x1={nx} y1={ny + 18 * k} x2={nx} y2={ny - 14 * k} strokeWidth={1.4} {...NS} />
@@ -124,12 +177,14 @@ export function PlanView({ pts, street, r, dispatch, label = 'مخطط الأر�
   );
 }
 
-function FootprintLabel({ footprint, area, k }: { footprint: Region; area: number; k: number }) {
+function FootprintLabel({ footprint, area, pct, k }: { footprint: Region; area: number; pct: number; k: number }) {
   if (!footprint.length) return null;
   const biggest = footprint.reduce((a, b) => (Math.abs(signedArea(b)) > Math.abs(signedArea(a)) ? b : a));
   const c = centroid(biggest);
   return (
-    <text x={c[0]} y={-c[1]} fontSize={13 * k} textAnchor="middle" dominantBaseline="middle" fill="var(--teal)" fontWeight={600}
-      fontFamily={MONO} direction="ltr" style={{ pointerEvents: 'none' }}>{fmt(area)} m²</text>
+    <g style={{ pointerEvents: 'none' }} fontFamily={MONO} direction="ltr" textAnchor="middle" dominantBaseline="middle">
+      <text x={c[0]} y={-c[1] - 7 * k} fontSize={14 * k} fill="var(--teal)" fontWeight={600}>{fmt(area)} m²</text>
+      <text x={c[0]} y={-c[1] + 9 * k} fontSize={10.5 * k} fill="var(--muted)">{fmt(pct)}%</text>
+    </g>
   );
 }

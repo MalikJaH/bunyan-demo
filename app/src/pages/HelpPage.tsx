@@ -1,3 +1,4 @@
+import { BlueprintArt } from '../components/Art';
 import { href } from '../lib/router';
 
 const STEPS: [string, string][] = [
@@ -19,7 +20,14 @@ const STATUS: [string, string, string][] = [
 export function HelpPage() {
   return (
     <div className="help stack" style={{ gap: 16 }}>
-      <div className="page-head"><h2 className="page-title">دليل الاستخدام</h2></div>
+      <section className="hero hero-compact">
+        <div className="hero-text">
+          <p className="eyebrow">دليل الاستخدام</p>
+          <h2>كل ما تحتاجه لدراسة قطعة أرض</h2>
+          <p className="lead">سبع خطوات من حدود القطعة إلى تقرير جاهز للتسليم.</p>
+        </div>
+        <BlueprintArt className="hero-art" />
+      </section>
 
       <section className="panel">
         <h2>ما هو بُنيان؟</h2>
