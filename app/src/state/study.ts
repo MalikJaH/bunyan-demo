@@ -39,7 +39,8 @@ export type Action =
   | { type: 'setStreet'; i: number; v: boolean }
   | { type: 'setRole'; i: number; role: EdgeRole | null }
   | { type: 'deleteVertex'; i: number }
-  | { type: 'addVertex' }
+  /** Insert a corner on edge `edge` at `p` (default: midpoint of the longest edge). */
+  | { type: 'addVertex'; edge?: number; p?: Pt }
   | { type: 'applyRect'; w: number; d: number }
   | { type: 'importDxf'; data: DxfImport }
   | { type: 'set'; patch: Partial<Pick<StudyState, 'name' | 'zoneId' | 'floors' | 'aptSize' | 'basin' | 'parcel'>> }
@@ -80,18 +81,20 @@ export function reducer(s: StudyState, a: Action): StudyState {
       return normalize({ ...s, pts: drop(s.pts), street: drop(s.street), roleOverride: drop(s.roleOverride) });
     }
     case 'addVertex': {
-      // split the longest edge at its midpoint; both halves keep its flags
+      // split an edge (given, or the longest) — both halves keep its street/role flags
       const n = s.pts.length;
       let bi = 0, bl = 0;
-      for (let i = 0; i < n; i++) {
+      if (a.edge !== undefined && a.edge >= 0 && a.edge < n) bi = a.edge;
+      else for (let i = 0; i < n; i++) {
         const p = s.pts[i], q = s.pts[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
         if (l > bl) { bl = l; bi = i; }
       }
       const p = s.pts[bi], q = s.pts[(bi + 1) % n];
+      const at: Pt = a.p ?? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
       const ins = <T,>(arr: T[], v: T) => [...arr.slice(0, bi + 1), v, ...arr.slice(bi + 1)];
       return {
         ...s,
-        pts: ins(s.pts, [round((p[0] + q[0]) / 2, 10), round((p[1] + q[1]) / 2, 10)] as Pt),
+        pts: ins(s.pts, [round(at[0], 10), round(at[1], 10)] as Pt),
         street: ins(s.street, s.street[bi]),
         roleOverride: ins(s.roleOverride, s.roleOverride[bi]),
       };

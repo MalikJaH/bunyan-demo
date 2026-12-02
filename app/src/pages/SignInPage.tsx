@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { HillsideArt } from '../components/Art';
 import { repo } from '../data';
 
 export function SignInPage() {
@@ -21,6 +22,14 @@ export function SignInPage() {
   };
 
   return (
+    <div className="signin-wrap">
+    <aside className="signin-art">
+      <HillsideArt />
+      <div className="signin-copy">
+        <h2>بُنيان</h2>
+        <p>دراسة أولية لقطعة الأرض في دقائق: كم تبني، وهل يستحق.</p>
+      </div>
+    </aside>
     <div className="signin panel">
       <h2>تسجيل الدخول</h2>
       {state === 'sent' ? (
@@ -36,6 +45,7 @@ export function SignInPage() {
           <p className="hint">لا نستخدم كلمات مرور. يصلك رابط دخول لمرة واحدة على بريدك.</p>
         </form>
       )}
+    </div>
     </div>
   );
 }

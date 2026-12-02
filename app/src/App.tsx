@@ -1,5 +1,6 @@
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { useState } from 'react';
+import { BrandMark, IconHelp, IconRules, IconSettings, IconStudies } from './components/Icons';
+import { useState, type ReactElement } from 'react';
 import { repo } from './data';
 import { href, useRoute, type Route } from './lib/router';
 import { HelpPage } from './pages/HelpPage';
@@ -11,11 +12,11 @@ import { SignInPage } from './pages/SignInPage';
 import { StudyPage } from './pages/StudyPage';
 import { useSession } from './state/session';
 
-const NAV: { name: Route['name']; label: string; to: string }[] = [
-  { name: 'projects', label: 'الدراسات', to: href.projects() },
-  { name: 'rules', label: 'الاشتراطات', to: href.rules() },
-  { name: 'settings', label: 'الإعدادات', to: href.settings() },
-  { name: 'help', label: 'المساعدة', to: href.help() },
+const NAV: { name: Route['name']; label: string; to: string; Icon: () => ReactElement }[] = [
+  { name: 'projects', label: 'الدراسات', to: href.projects(), Icon: IconStudies },
+  { name: 'rules', label: 'الاشتراطات', to: href.rules(), Icon: IconRules },
+  { name: 'settings', label: 'الإعدادات', to: href.settings(), Icon: IconSettings },
+  { name: 'help', label: 'المساعدة', to: href.help(), Icon: IconHelp },
 ];
 
 export default function App() {
@@ -42,7 +43,7 @@ export default function App() {
     <div className="wrap">
       <header className="top">
         <div className="brand">
-          <h1><a href={href.projects()}>بُنيان</a></h1><span className="latin">BUNYAN</span>
+          <h1><a href={href.projects()}><BrandMark />بُنيان</a></h1><span className="latin">BUNYAN</span>
           <p>من الأرض إلى المشروع: دراسة أولية لقطعة أرض</p>
         </div>
         {session && (
@@ -54,7 +55,7 @@ export default function App() {
       </header>
       {session && (
         <nav className="tabs" aria-label="الأقسام">
-          {NAV.map(n => <a key={n.name} href={n.to} aria-current={active === n.name ? 'page' : undefined}>{n.label}</a>)}
+          {NAV.map(n => <a key={n.name} href={n.to} aria-current={active === n.name ? 'page' : undefined}><n.Icon /><span>{n.label}</span></a>)}
         </nav>
       )}
       {repo.mode === 'local' && session && (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { FLOOR_HEIGHT_M, runChecks, runStudy, type ZoneRule } from '../engine';
+import { FLOOR_HEIGHT_M, overallStatus, runChecks, runStudy, type Check, type StudyResult, type ZoneRule } from '../engine';
+import { IconRotate } from '../components/Icons';
 import { repo, type ProjectRecord, type ZoneRuleRecord } from '../data';
 import { InputsPanel } from '../components/InputsPanel';
 import { IsoView } from '../components/IsoView';
@@ -48,6 +49,7 @@ function StudyEditor({ project, rules }: { project: ProjectRecord; rules: ZoneRu
   const [s, dispatch] = useReducer(reducer, project, studyFromProject);
   const [snapshot, setSnapshot] = useState<ZoneRuleRecord | null>(project.zoneSnapshot);
   const [save, setSave] = useState<SaveState>('saved');
+  const [turn, setTurn] = useState(0);
   const zone = rules.find(z => z.id === s.zoneId) ?? rules[0];
   const missingZone = !rules.some(z => z.id === s.zoneId);
 
@@ -130,6 +132,8 @@ function StudyEditor({ project, rules }: { project: ProjectRecord; rules: ZoneRu
         </div>
       )}
 
+      <MobileSummary r={r} checks={checks} />
+
       <div className="grid-main">
         <InputsPanel s={s} dispatch={dispatch} zones={rules} zone={zone} onDxfFile={onDxfFile} />
         <div className="stack">
@@ -138,18 +142,24 @@ function StudyEditor({ project, rules }: { project: ProjectRecord; rules: ZoneRu
               <div className="view-head"><h2>المخطط الأولي</h2>
                 <div className="legend">
                   <span><i style={{ background: 'var(--plot)', border: '1px solid var(--plot-line)' }} />حدود الأرض</span>
+                  <span><i className="lg-hatch" />منطقة الارتداد</span>
                   <span><i style={{ border: '1.5px dashed var(--ochre)' }} />خط الارتداد</span>
                   <span><i style={{ background: 'var(--teal-soft)', border: '1px solid var(--teal)' }} />البناء</span>
                   <span><i style={{ background: 'var(--street)' }} />شارع</span>
                 </div>
               </div>
               <PlanView pts={s.pts} street={s.street} r={r} dispatch={dispatch} />
-              <p className="hint">اسحب الزوايا لتعديل شكل الأرض. اضغط على أي ضلع لتحديده كواجهة على شارع. (*) نوع ضلع محدد يدوياً.</p>
+              <p className="hint">اسحب الزوايا لتعديل شكل الأرض. لإضافة زاوية اسحب علامة <b>+</b> في منتصف أي ضلع إلى المكان المطلوب، ولحذف زاوية انقر عليها مرتين. اضغط على أي ضلع لتحديده كواجهة على شارع. (*) نوع ضلع محدد يدوياً.</p>
             </div>
             <div className="panel">
               <div className="view-head"><h2>الكتلة البنائية</h2>
                 <span className="hint num">{r.floors} × {FLOOR_HEIGHT_M} = {fmt(r.heightM, 1)} m</span></div>
-              <IsoView pts={s.pts} street={s.street} r={r} />
+              <div className="view-stage">
+                <IsoView pts={s.pts} street={s.street} r={r} turn={turn} />
+                <button type="button" className="view-fab" onClick={() => setTurn(t => (t + 1) % 4)} aria-label="تدوير الكتلة 90 درجة" title="تدوير">
+                  <IconRotate />
+                </button>
+              </div>
               <p className="hint">ارتفاع الطابق المفترض {FLOOR_HEIGHT_M} م. الكتلة توضيحية بمساحة الطابق المسموحة.</p>
             </div>
           </div>
@@ -159,5 +169,21 @@ function StudyEditor({ project, rules }: { project: ProjectRecord; rules: ZoneRu
       </div>
       <FinancePanel r={r} finance={s.finance} dispatch={dispatch} />
     </>
+  );
+}
+
+const STATUS_SHORT = { compliant: 'مطابق مبدئياً', review: 'بحاجة لمراجعة', blocked: 'غير مؤكد' } as const;
+
+/** Compact, sticky key-figures strip shown on narrow screens while editing inputs. */
+function MobileSummary({ r, checks }: { r: StudyResult; checks: Check[] }) {
+  const o = overallStatus(checks);
+  return (
+    <div className="m-summary" aria-label="ملخص النتائج">
+      <span className={`m-status ${o}`}>{STATUS_SHORT[o]}</span>
+      <span><small>الطابق</small><b className="num">{fmt(r.floorArea)}</b></span>
+      <span><small>إجمالي</small><b className="num">{fmt(r.gfa)}</b></span>
+      <span><small>شقق</small><b className="num">{r.apartments}</b></span>
+      <span><small>ربح</small><b className={`num${r.profit < 0 ? ' neg' : ''}`}>{fmt(r.profit / 1000)}k</b></span>
+    </div>
   );
 }

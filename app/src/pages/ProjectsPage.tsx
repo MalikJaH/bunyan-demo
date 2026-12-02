@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BlueprintArt, HillsideArt } from '../components/Art';
 import { repo, type ProjectSummary } from '../data';
 import { href, navigate } from '../lib/router';
 import { useSession } from '../state/session';
@@ -50,17 +51,36 @@ export function ProjectsPage() {
 
   return (
     <>
+      <section className="hero">
+        <div className="hero-text">
+          <p className="eyebrow">{session?.office.name}</p>
+          <h2>من قطعة الأرض إلى قرار البناء</h2>
+          <p className="lead">الارتدادات والطوابق والمطابقة والجدوى لأي قطعة في بيت لحم، في دراسة واحدة وتقرير جاهز للمالك.</p>
+          <div className="hero-cta">
+            <button className="btn btn-lg" onClick={create} disabled={busy}>+ دراسة جديدة</button>
+            <a className="btn ghost" href={href.help()}>كيف تعمل؟</a>
+          </div>
+          {list && list.length > 0 && (
+            <dl className="hero-stats">
+              <div><dt>دراسات</dt><dd className="num">{list.length}</dd></div>
+              <div><dt>آخر تعديل</dt><dd>{dateFmt(list[0].updatedAt).split('،')[0]}</dd></div>
+            </dl>
+          )}
+        </div>
+        <HillsideArt className="hero-art" />
+      </section>
+
       <div className="page-head">
         <h2 className="page-title">الدراسات</h2>
         <div className="actions">
           {list && list.length > 3 && <input className="search" type="search" placeholder="بحث بالاسم أو الحوض أو القطعة" value={q} onChange={e => setQ(e.target.value)} aria-label="بحث" />}
-          <button className="btn" onClick={create} disabled={busy}>+ دراسة جديدة</button>
         </div>
       </div>
       {error && <p className="note warn-note" role="alert">{error}</p>}
       {!list && !error && <div className="panel empty"><p>جارٍ التحميل…</p></div>}
       {list && list.length === 0 && (
         <div className="panel empty">
+          <BlueprintArt className="empty-art" />
           <h3>لا توجد دراسات بعد</h3>
           <p>ابدأ دراسة جديدة: ارفع مخطط المساحة (DXF) أو أدخل أبعاد القطعة، واختر التصنيف التنظيمي.</p>
           <button className="btn" onClick={create} disabled={busy}>+ دراسة جديدة</button>
@@ -75,9 +95,9 @@ export function ProjectsPage() {
                 {shown.map(p => (
                   <tr key={p.id}>
                     <td><a href={href.study(p.id)}><strong>{p.name}</strong></a></td>
-                    <td className="num">{p.basin || '—'} / {p.parcel || '—'}</td>
-                    <td>{p.zoneCode}</td>
-                    <td className="muted">{dateFmt(p.updatedAt)}</td>
+                    <td className="num" data-label="الحوض / القطعة">{p.basin || '—'} / {p.parcel || '—'}</td>
+                    <td data-label="التصنيف">{p.zoneCode}</td>
+                    <td className="muted" data-label="آخر تعديل">{dateFmt(p.updatedAt)}</td>
                     <td className="row-actions">
                       <a className="btn ghost small" href={href.report(p.id)}>التقرير</a>
                       <button className="btn ghost small" onClick={() => duplicate(p.id)} disabled={busy}>نسخ</button>
