@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  area, importDXF, isConvex, largestPolygon, normalizeCCW, overallStatus, PLACEHOLDER_ZONES, runChecks, runStudy,
+  area, importDXF, regionArea, isConvex, largestPolygon, normalizeCCW, overallStatus, PLACEHOLDER_ZONES, runChecks, runStudy,
   type Finance, type Pt, type StudyInput, type ZoneRule,
 } from './index';
 
@@ -36,7 +36,7 @@ describe('runStudy — rectangular plot, zone B (prototype default case)', () =>
     expect(r.coverageArea).toBeCloseTo(300);
     expect(r.floorArea).toBeCloseTo(300);
     expect(r.governs).toBe('coverage');
-    expect(area(r.footprint)).toBeCloseTo(300);
+    expect(regionArea(r.footprint)).toBeCloseTo(300, 1);
   });
 
   it('assigns edge roles and setbacks in input order', () => {
@@ -106,11 +106,61 @@ describe('runStudy — edge cases', () => {
     expect(r.floors).toBe(4);
   });
 
-  it('flags non-convex plots', () => {
+  it('offsets every edge of a non-convex (L-shaped) plot without losing a wing', () => {
     const L: Pt[] = [[0, 0], [40, 0], [40, 20], [20, 20], [20, 40], [0, 40]];
     const r = study({ pts: L, street: [true, false, false, false, false, false] });
     expect(r.isConvex).toBe(false);
+    expect(r.edgeRoles).toEqual(['front', 'side', 'rear', 'side', 'rear', 'side']);
+    // bottom wing [3,37]×[4,17] + top wing [3,17]×[17,37]
+    expect(r.envelopeArea).toBeCloseTo(34 * 13 + 14 * 20, 6);
+    expect(r.landArea).toBeCloseTo(1200);
+    expect(r.governs).toBe('coverage');
+    expect(regionArea(r.footprint)).toBeCloseTo(480, 1);
     expect(runChecks(r, zone('B')).some(c => c.id === 'shape')).toBe(true);
+  });
+
+  it('keeps the footprint inside the envelope on irregular plots', () => {
+    const P: Pt[] = [[0, 0], [30, 0], [30, 10], [12, 12], [30, 30], [0, 30]];
+    const r = study({ pts: P, street: [true, false, false, false, false, false], zone: zone('C') });
+    const onEdge = (p: Pt, ring: Pt[]) => ring.some((a, i) => {
+      const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) < 1e-6;
+    });
+    const inside = (p: Pt, ring: Pt[]) => {
+      if (onEdge(p, ring)) return true;
+      let c = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    expect(r.footprint.length).toBeGreaterThan(0);
+    // also check a coverage-governed case where the footprint is a strict inset
+    const small = study({ pts: P, street: [true, false, false, false, false, false], zone: { ...zone('C'), coverage: 20 } });
+    expect(small.governs).toBe('coverage');
+    for (const ring of small.footprint) for (const p of ring) expect(small.envelope.some(e => inside(p, e))).toBe(true);
+    for (const ring of r.footprint) for (const p of ring) expect(r.envelope.some(e => inside(p, e))).toBe(true);
+    expect(regionArea(r.footprint)).toBeLessThanOrEqual(r.envelopeArea + 1e-6);
+  });
+
+  it('splits the envelope when a narrow neck is consumed by setbacks', () => {
+    // two 20×20 lobes joined by a 4 m wide neck; 3 m side setbacks close the neck
+    const P: Pt[] = [[0, 0], [20, 0], [20, 8], [30, 8], [30, 0], [50, 0], [50, 20], [30, 20], [30, 12], [20, 12], [20, 20], [0, 20]];
+    const r = study({ pts: P, street: P.map(() => false), zone: zone('C') });
+    expect(r.envelope).toHaveLength(2);
+    expect(r.envelopeArea).toBeCloseTo(2 * 14 * 14, 6);
+  });
+
+  it('applies manual edge roles (corner plot)', () => {
+    const auto = study({ street: [true, true, false, false] });
+    expect(auto.edgeRoles).toEqual(['front', 'front', 'rear', 'side']);
+    const r = study({ street: [true, true, false, false], roleOverride: [null, null, 'side', null] });
+    expect(r.edgeRoles).toEqual(['front', 'front', 'side', 'side']);
+    expect(r.edgeRoleManual).toEqual([false, false, true, false]);
+    // x ∈ [3, 26], y ∈ [4, 22]
+    expect(r.envelopeArea).toBeCloseTo(23 * 18);
   });
 
   it('rejects polygons with fewer than 3 vertices', () => {

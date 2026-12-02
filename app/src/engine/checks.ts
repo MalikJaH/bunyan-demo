@@ -24,8 +24,9 @@ export function runChecks(r: StudyResult, z: ZoneRule): Check[] {
     ? { id: 'minArea', status: 'ok', label: 'مطابق', title: 'مساحة القطعة', detail: `${fmt(r.landArea)} م² ≥ الحد الأدنى لتصنيف ${z.name} (${fmt(z.minArea)} م²).` }
     : { id: 'minArea', status: 'warn', label: 'للمراجعة', title: 'مساحة القطعة', detail: `${fmt(r.landArea)} م² أقل من الحد الأدنى لتصنيف ${z.name} (${fmt(z.minArea)} م²). قد تنطبق أحكام القطع القائمة أو تحتاج موافقة لجنة التنظيم.` });
 
-  L.push(r.hasStreet
-    ? { id: 'street', status: 'ok', label: 'محدد', title: 'الواجهة على الشارع', detail: `الارتداد الأمامي ${fmt(z.setbackFront, 1)} م على ${r.edgeRoles.filter(x => x === 'front').length} ضلع.` }
+  const fronts = r.edgeRoles.filter(x => x === 'front').length;
+  L.push(r.hasStreet || fronts > 0
+    ? { id: 'street', status: 'ok', label: 'محدد', title: 'الواجهة على الشارع', detail: `الارتداد الأمامي ${fmt(z.setbackFront, 1)} م على ${fronts} ضلع.` }
     : { id: 'street', status: 'bad', label: 'ناقص', title: 'الواجهة على الشارع', detail: 'لم يُحدَّد أي ضلع على شارع. اضغط على الضلع المطل على الشارع في المخطط.' });
 
   L.push(r.governs === 'setbacks'
@@ -41,7 +42,7 @@ export function runChecks(r: StudyResult, z: ZoneRule): Check[] {
   L.push({ id: 'parking', status: 'info', label: 'للتصميم', title: 'المواقف', detail: `${r.parking} موقف لـ ${r.apartments} شقة. تحتاج حوالي ${fmt(r.parking * PARKING_SPACE_M2)} م² في التسوية أو الطابق الأرضي، وهي غير محسوبة في التكلفة بعد.` });
 
   if (!r.isConvex)
-    L.push({ id: 'shape', status: 'info', label: 'ملاحظة', title: 'شكل القطعة', detail: 'القطعة غير منتظمة (غير محدبة)، وخط الارتداد محسوب بطريقة متحفظة.' });
+    L.push({ id: 'shape', status: 'info', label: 'ملاحظة', title: 'شكل القطعة', detail: 'القطعة غير منتظمة (غير محدبة). خط الارتداد محسوب بإزاحة كل ضلع للداخل مع زوايا حادة، ويُنصح بمطابقته على المخطط.' });
 
   const s = z.source;
   L.push(isVerified(z) && s

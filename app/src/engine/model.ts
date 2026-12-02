@@ -1,4 +1,5 @@
-import { area, centroid, clipHalfPlane, isConvex, reversedEdgeIndex, signedArea, type Pt } from './geometry';
+import { area, isConvex, reversedEdgeIndex, signedArea, type Pt } from './geometry';
+import { footprintOf, offsetInward, regionArea, type Region } from './offset';
 import type { ZoneRule } from './rules';
 
 export const FLOOR_HEIGHT_M = 3.2;
@@ -26,6 +27,11 @@ export interface StudyInput {
   pts: Pt[];
   /** street[i] = edge pts[i] -> pts[i+1] fronts a street. */
   street: boolean[];
+  /**
+   * Optional manual role per edge (input order); null/undefined = automatic.
+   * Engineers use this for corner plots or when the auto front/side/rear guess is wrong.
+   */
+  roleOverride?: (EdgeRole | null | undefined)[];
   zone: ZoneRule;
   /** Floors requested by the user (capped at zone.maxFloors). */
   floors: number;
@@ -40,14 +46,14 @@ export type Governs = 'coverage' | 'setbacks' | 'none';
 
 export interface StudyResult {
   landArea: number;
-  /** Buildable envelope inside setbacks (CCW). */
-  envelope: Pt[];
+  /** Buildable envelope inside setbacks; may be several pieces on irregular plots. */
+  envelope: Region;
   envelopeArea: number;
   coverageArea: number;
   floorArea: number;
   governs: Governs;
-  /** Footprint: envelope scaled about its centroid down to floorArea. */
-  footprint: Pt[];
+  /** Indicative footprint of floorArea m², a uniform inset of the envelope. */
+  footprint: Region;
   requestedFloors: number;
   floors: number;
   heightM: number;
@@ -60,6 +66,8 @@ export interface StudyResult {
   isConvex: boolean;
   /** Per-edge values in the input's edge order. */
   edgeRoles: EdgeRole[];
+  /** True where the role came from roleOverride. */
+  edgeRoleManual: boolean[];
   edgeSetbacks: number[];
   edgeLengths: number[];
   costs: { construction: number; land: number; permits: number; engineering: number; contingency: number; total: number };
@@ -114,29 +122,22 @@ export function runStudy(input: StudyInput): StudyResult {
   const roleLocal: EdgeRole[] = [], sbLocal: number[] = [];
   for (let i = 0; i < n; i++) {
     let r: EdgeRole;
-    if (input.street[map[i]]) r = 'front';
+    const manual = input.roleOverride?.[map[i]];
+    if (manual) r = manual;
+    else if (input.street[map[i]]) r = 'front';
     else if (hasStreet && outs[i][0] * F[0] + outs[i][1] * F[1] < REAR_DOT_THRESHOLD) r = 'rear';
     else r = 'side';
     roleLocal.push(r);
     sbLocal.push(r === 'front' ? z.setbackFront : r === 'rear' ? z.setbackRear : z.setbackSide);
   }
 
-  // Envelope: intersect inward half-planes of every edge offset by its setback.
-  // Exact for convex plots; conservative approximation for non-convex ones.
-  let envelope: Pt[] = P.map(p => [p[0], p[1]]);
-  for (let i = 0; i < n && envelope.length; i++) envelope = clipHalfPlane(envelope, P[i], ins[i], sbLocal[i]);
-  const envelopeArea = envelope.length >= 3 ? area(envelope) : 0;
-  if (envelope.length < 3) envelope = [];
+  const envelope = offsetInward(P, sbLocal);
+  const envelopeArea = regionArea(envelope);
 
   const coverageArea = (landArea * z.coverage) / 100;
   const floorArea = Math.min(coverageArea, envelopeArea);
   const governs: Governs = envelopeArea <= 0 ? 'none' : coverageArea <= envelopeArea ? 'coverage' : 'setbacks';
-
-  let footprint: Pt[] = [];
-  if (envelopeArea > 0) {
-    const c = centroid(envelope), s = Math.sqrt(floorArea / envelopeArea);
-    footprint = envelope.map(p => [c[0] + (p[0] - c[0]) * s, c[1] + (p[1] - c[1]) * s]);
-  }
+  const footprint = footprintOf(envelope, floorArea);
 
   const requestedFloors = Math.trunc(input.floors);
   const floors = Math.max(1, Math.min(requestedFloors, z.maxFloors));
@@ -157,6 +158,7 @@ export function runStudy(input: StudyInput): StudyResult {
   const profit = revenue - total;
 
   const edgeRoles: EdgeRole[] = Array(n), edgeSetbacks: number[] = Array(n), edgeLengths: number[] = Array(n);
+  const edgeRoleManual = input.pts.map((_, i) => !!input.roleOverride?.[i]);
   for (let i = 0; i < n; i++) {
     edgeRoles[map[i]] = roleLocal[i];
     edgeSetbacks[map[i]] = sbLocal[i];
@@ -166,7 +168,7 @@ export function runStudy(input: StudyInput): StudyResult {
   return {
     landArea, envelope, envelopeArea, coverageArea, floorArea, governs, footprint,
     requestedFloors, floors, heightM: floors * FLOOR_HEIGHT_M, gfa, sellable, aptsPerFloor, apartments, parking,
-    hasStreet, isConvex: isConvex(P), edgeRoles, edgeSetbacks, edgeLengths,
+    hasStreet, isConvex: isConvex(P), edgeRoles, edgeRoleManual, edgeSetbacks, edgeLengths,
     costs: { construction, land, permits, engineering, contingency, total },
     revenue, surplus: revenue - construction, profit,
     margin: revenue > 0 ? profit / revenue : 0,
