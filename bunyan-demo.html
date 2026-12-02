@@ -1,0 +1,593 @@
+<title>بُنيان</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a working tool. Inputs column + site plan & massing, then results, compliance and feasibility, all RTL. */
+:root{
+  --bg:#eef2f0; --surface:#ffffff; --surface-2:#e4ebe8; --ink:#16302c; --muted:#5a6e69; --line:#d0dad6;
+  --teal:#1d6b63; --teal-ink:#ffffff; --teal-soft:#d5eae5; --ochre:#a8731d; --street:#a3abaa; --street-line:#ffffff;
+  --plot:#dcebdc; --plot-line:#3d7a55; --ok:#2c7a4b; --warn:#a9640f; --bad:#b03636; --info:#2f6390;
+  --face1:#2b8077; --face2:#1d5a53; --top:#93cbc2; --grid:#dde5e2;
+  --f-display:"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --f-body:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1817; --surface:#152321; --surface-2:#1c2e2b; --ink:#e2ece9; --muted:#91a7a1; --line:#2a3d39;
+  --teal:#4db3a5; --teal-ink:#06201c; --teal-soft:#1b3834; --ochre:#d9a548; --street:#4a5352; --street-line:#8a9392;
+  --plot:#1d3528; --plot-line:#6fb98a; --ok:#5cc08a; --warn:#e3a54c; --bad:#e57373; --info:#7fb2e0;
+  --face1:#3a8f85; --face2:#266760; --top:#7ccfc2; --grid:#1d2c2a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1817; --surface:#152321; --surface-2:#1c2e2b; --ink:#e2ece9; --muted:#91a7a1; --line:#2a3d39;
+  --teal:#4db3a5; --teal-ink:#06201c; --teal-soft:#1b3834; --ochre:#d9a548; --street:#4a5352; --street-line:#8a9392;
+  --plot:#1d3528; --plot-line:#6fb98a; --ok:#5cc08a; --warn:#e3a54c; --bad:#e57373; --info:#7fb2e0;
+  --face1:#3a8f85; --face2:#266760; --top:#7ccfc2; --grid:#1d2c2a; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.3}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:20px 14px;border-bottom:2px solid var(--teal)}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:30px;color:var(--teal)}
+.brand .latin{font-family:var(--f-num);font-size:12px;letter-spacing:.2em;color:var(--muted)}
+.brand p{margin:0;color:var(--muted);font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ochre);color:var(--ochre);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600}
+
+nav.tabs{display:flex;gap:4px;margin-block:16px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 16px;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--teal);border-bottom-color:var(--teal)}
+
+.grid-main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.grid-main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel h2{font-size:17px;margin-bottom:10px}
+.panel h3{font-size:14px;color:var(--muted);font-weight:600;margin-block:14px 8px;font-family:var(--f-body)}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:13px;color:var(--muted)}
+.field input,.field select{background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:7px 10px;width:100%;min-width:0}
+.field input[type=number]{font-family:var(--f-num)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.btn{background:var(--teal);color:var(--teal-ink);border:0;border-radius:7px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--teal);border:1px solid var(--teal)}
+.btn.small{padding:5px 10px;font-size:13px}
+.upload{display:block;border:1.5px dashed var(--teal);border-radius:8px;padding:12px;text-align:center;cursor:pointer;color:var(--teal);font-weight:600}
+.upload small{display:block;color:var(--muted);font-weight:400;font-family:var(--f-num);font-size:12px}
+.upload input{position:absolute;width:1px;height:1px;opacity:0}
+details summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;margin-top:12px}
+table.vt{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+table.vt th{color:var(--muted);font-weight:500;text-align:start;padding:3px}
+table.vt td{padding:3px}
+table.vt input[type=number]{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:3px 5px;font-family:var(--f-num);direction:ltr}
+.icon-btn{background:none;border:1px solid var(--line);border-radius:5px;cursor:pointer;color:var(--bad);padding:1px 7px}
+
+.views{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media (max-width:1100px){.views{grid-template-columns:minmax(0,1fr)}}
+.view-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
+svg.plan,svg.iso{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:8px;touch-action:none}
+svg.plan{aspect-ratio:4/3}
+svg.iso{aspect-ratio:4/3}
+.edge-hit{cursor:pointer}
+.vtx{cursor:grab}
+
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);padding:12px 14px;min-width:0}
+.tile .k{font-size:12.5px;color:var(--muted)}
+.tile .v{font-family:var(--f-num);font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.tile .v small{font-size:13px;font-weight:500;color:var(--muted);font-family:var(--f-body)}
+.tile.key{background:var(--teal-soft)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 9px;border:1px solid currentColor}
+.chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)} .chip.bad{color:var(--bad)} .chip.info{color:var(--info)}
+
+ul.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.checks li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}
+ul.checks li:last-child{border-bottom:0}
+ul.checks .t{font-weight:600}
+ul.checks .d{color:var(--muted);font-size:13.5px}
+
+.fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+@media (max-width:900px){.fin{grid-template-columns:minmax(0,1fr)}}
+.fin-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar-row .lbl{display:flex;justify-content:space-between;font-size:13.5px;gap:8px}
+.bar{height:16px;border-radius:4px;background:var(--surface-2);display:flex;overflow:hidden}
+.bar span{display:block;height:100%}
+.seg-build{background:var(--face2)} .seg-land{background:var(--ochre)} .seg-fees{background:var(--info)} .seg-cont{background:var(--street)} .seg-rev{background:var(--teal)}
+.bar-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.bar-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:middle}
+.profit{background:var(--teal);color:var(--teal-ink);border-radius:10px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}
+.profit .k{font-size:12.5px;opacity:.85}
+.profit .v{font-family:var(--f-num);font-size:22px;font-weight:600;direction:ltr;text-align:right}
+.profit.neg{background:var(--bad)}
+.note{border-inline-start:3px solid var(--ochre);background:var(--surface-2);padding:10px 12px;border-radius:0 6px 6px 0;font-size:13.5px;color:var(--muted)}
+
+.tbl-wrap{overflow-x:auto}
+table.rules{border-collapse:collapse;width:100%;min-width:900px;font-size:13.5px}
+table.rules th{background:var(--surface-2);font-weight:600;text-align:start;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.rules td{padding:6px 8px;border-bottom:1px solid var(--line)}
+table.rules input{width:100%;background:transparent;border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+table.rules input[type=number]{font-family:var(--f-num);direction:ltr;max-width:90px}
+table.rules input.src{min-width:200px}
+
+.report{max-width:820px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:28px}
+.report h2{font-size:22px}
+.report .meta{color:var(--muted);font-size:13px;margin-top:4px}
+.report h3{font-size:15px;color:var(--teal);margin-block:20px 8px;font-family:var(--f-display)}
+.report table{width:100%;border-collapse:collapse;font-size:14px}
+.report td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.report td:last-child{text-align:left;font-family:var(--f-num);direction:ltr}
+.report-actions{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;align-items:center}
+#copyMsg{font-size:13px;color:var(--ok)}
+textarea#copyFallback{width:100%;height:160px;margin-top:10px;font-family:var(--f-num);font-size:12px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+@media (prefers-reduced-motion:no-preference){.bar span{transition:width .25s ease}}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header class="top">
+    <div class="brand">
+      <h1>بُنيان</h1><span class="latin">BUNYAN</span>
+      <p>من الأرض إلى المشروع: دراسة أولية لقطعة أرض</p>
+    </div>
+    <span class="pill">نموذج تجريبي • الاشتراطات والأسعار افتراضية</span>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="study" id="tab-study">الدراسة</button>
+    <button role="tab" aria-selected="false" data-tab="rules" id="tab-rules">الاشتراطات التنظيمية</button>
+    <button role="tab" aria-selected="false" data-tab="report" id="tab-report">التقرير</button>
+  </nav>
+
+  <!-- ============ STUDY ============ -->
+  <section id="study">
+    <div class="grid-main">
+      <aside class="panel">
+        <h2>بيانات الأرض</h2>
+        <label class="upload">رفع مخطط المساحة
+          <small>DXF</small>
+          <input type="file" id="dxf" accept=".dxf">
+        </label>
+        <p class="hint" id="dxfMsg">ملف DXF بوحدة المتر، يُقرأ أكبر مضلّع مغلق فيه. ملفات DWG تُصدَّر إلى DXF أولاً.</p>
+
+        <h3>أو أدخل أبعاد قطعة مستطيلة</h3>
+        <div class="row3">
+          <div class="field"><label for="rw">الواجهة (م)</label><input type="number" id="rw" value="30" min="5" step="0.5"></div>
+          <div class="field"><label for="rd">العمق (م)</label><input type="number" id="rd" value="25" min="5" step="0.5"></div>
+          <button class="btn ghost small" id="rectBtn">تطبيق</button>
+        </div>
+
+        <details id="vtxDetails">
+          <summary>إحداثيات الزوايا (م)</summary>
+          <table class="vt"><thead><tr><th>#</th><th>X</th><th>Y</th><th>شارع</th><th></th></tr></thead><tbody id="vtBody"></tbody></table>
+          <p class="hint">«شارع» يعني أن الضلع من هذه الزاوية إلى التالية يطل على شارع.</p>
+          <button class="btn ghost small" id="addV">إضافة زاوية</button>
+        </details>
+
+        <h3>الموقع</h3>
+        <div class="field"><label for="muni">المحافظة / الهيئة المحلية</label>
+          <select id="muni"><option>بيت لحم</option><option disabled>رام الله والبيرة (قريباً)</option><option disabled>الخليل (قريباً)</option><option disabled>نابلس (قريباً)</option></select></div>
+        <div class="row2" style="margin-top:10px">
+          <div class="field"><label for="basin">الحوض</label><input id="basin" placeholder="مثال: 5"></div>
+          <div class="field"><label for="parcel">رقم القطعة</label><input id="parcel" placeholder="مثال: 112"></div>
+        </div>
+
+        <h3>المشروع</h3>
+        <div class="field"><label for="zone">التصنيف التنظيمي</label><select id="zone"></select></div>
+        <div class="row2" style="margin-top:10px">
+          <div class="field"><label for="floors">عدد الطوابق</label><input type="number" id="floors" min="1" step="1"></div>
+          <div class="field"><label for="apt">متوسط مساحة الشقة (م²)</label><input type="number" id="apt" min="50" step="5"></div>
+        </div>
+        <p class="hint" id="floorHint"></p>
+      </aside>
+
+      <div class="stack">
+        <div class="views">
+          <div class="panel">
+            <div class="view-head"><h2>المخطط الأولي</h2>
+              <div class="legend"><span><i style="background:var(--plot);border:1px solid var(--plot-line)"></i>حدود الأرض</span><span><i style="border:1.5px dashed var(--ochre)"></i>خط الارتداد</span><span><i style="background:var(--teal-soft);border:1px solid var(--teal)"></i>البناء</span><span><i style="background:var(--street)"></i>شارع</span></div>
+            </div>
+            <svg class="plan" id="plan" role="img" aria-label="مخطط الأرض والارتدادات"></svg>
+            <p class="hint">اسحب الزوايا لتعديل شكل الأرض. اضغط على أي ضلع لتحديده كواجهة على شارع.</p>
+          </div>
+          <div class="panel">
+            <div class="view-head"><h2>الكتلة البنائية</h2><span class="hint num" id="isoH"></span></div>
+            <svg class="iso" id="iso" role="img" aria-label="الكتلة البنائية ثلاثية الأبعاد"></svg>
+            <p class="hint">ارتفاع الطابق المفترض 3.2 م.</p>
+          </div>
+        </div>
+
+        <div class="tiles" id="tiles"></div>
+
+        <div class="panel">
+          <h2>المطابقة التنظيمية</h2>
+          <ul class="checks" id="checks"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>حاسبة الجدوى</h2>
+      <div class="fin">
+        <div>
+          <div class="fin-inputs">
+            <div class="field"><label for="f-cost">تكلفة البناء للمتر (شيكل)</label><input type="number" id="f-cost" data-fin="cost" step="50"></div>
+            <div class="field"><label for="f-price">سعر بيع المتر (شيكل)</label><input type="number" id="f-price" data-fin="price" step="50"></div>
+            <div class="field"><label for="f-eff">كفاءة المساحة القابلة للبيع (%)</label><input type="number" id="f-eff" data-fin="eff" step="1" min="50" max="100"></div>
+            <div class="field"><label for="f-land">سعر متر الأرض (شيكل)</label><input type="number" id="f-land" data-fin="land" step="50"></div>
+            <div class="field"><label for="f-permit">رسوم الترخيص والنقابة (شيكل/م² بناء)</label><input type="number" id="f-permit" data-fin="permit" step="5"></div>
+            <div class="field"><label for="f-eng">أتعاب التصميم والإشراف (% من البناء)</label><input type="number" id="f-eng" data-fin="eng" step="0.5"></div>
+            <div class="field"><label for="f-cont">احتياطي طوارئ (% من البناء)</label><input type="number" id="f-cont" data-fin="cont" step="0.5"></div>
+          </div>
+          <p class="note" style="margin-top:12px">كل الأسعار هنا أمثلة للتجربة وليست أسعار سوق. التمويل والضرائب وتكلفة القبو والمواقف غير محسوبة بعد.</p>
+        </div>
+        <div class="stack" style="gap:14px">
+          <div class="bars" id="bars"></div>
+          <div class="profit" id="profit"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RULES ============ -->
+  <section id="rules" hidden>
+    <div class="panel">
+      <h2>جدول الاشتراطات – بيت لحم</h2>
+      <p class="hint" style="margin-bottom:12px">هنا يُدخل المهندس قيم كل تصنيف من نظام الأبنية والتنظيم والمخطط الهيكلي المعتمد، مع ذكر المصدر. القيم الحالية تجريبية ولم يتم التحقق منها. أي تعديل يُطبَّق فوراً على الدراسة.</p>
+      <div class="tbl-wrap">
+        <table class="rules">
+          <thead><tr><th>التصنيف</th><th>أقل مساحة قطعة (م²)</th><th>نسبة البناء %</th><th>أقصى طوابق</th><th>ارتداد أمامي (م)</th><th>ارتداد جانبي (م)</th><th>ارتداد خلفي (م)</th><th>مواقف لكل شقة</th><th>المصدر / المادة</th></tr></thead>
+          <tbody id="rulesBody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn ghost small" id="resetRules">إرجاع القيم التجريبية</button>
+      </div>
+      <p class="note" style="margin-top:14px">في النسخة الكاملة: لكل اشتراط مصدره وتاريخ اعتماده، والمنصة لا تؤكد المطابقة إذا كانت البيانات ناقصة أو متعارضة. الحسابات محرّك قواعد ثابتة، والذكاء الاصطناعي لا يفسّر القانون.</p>
+    </div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section id="report" hidden>
+    <div class="report" id="reportBody"></div>
+    <div class="report-actions">
+      <button class="btn" id="copyBtn">نسخ ملخص التقرير</button>
+      <span id="copyMsg"></span>
+    </div>
+    <p class="hint" style="text-align:center">في النسخة الكاملة يُصدَّر التقرير كملف PDF مع المخططات.</p>
+    <textarea id="copyFallback" hidden readonly></textarea>
+  </section>
+</div>
+
+<script>
+(function(){
+const DEF_ZONES=[
+  {id:'A',name:'سكن أ',minArea:1000,cov:36,floors:4,front:5,side:4,rear:4,park:1,src:''},
+  {id:'B',name:'سكن ب',minArea:750,cov:40,floors:4,front:4,side:3,rear:3,park:1,src:''},
+  {id:'C',name:'سكن ج',minArea:500,cov:48,floors:4,front:3,side:3,rear:3,park:1,src:''}
+];
+const DEF_STATE={pts:[[0,0],[31.3,0],[30.3,25],[1,24.5]],street:[true,false,false,false],zoneId:'B',floors:4,apt:125,basin:'',parcel:'',
+  fin:{cost:1800,price:3000,eff:85,land:600,permit:50,eng:4,cont:5}};
+const KEY='bunyan-demo-v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=clone(DEF_STATE), Z=clone(DEF_ZONES);
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d.S&&d.S.pts&&d.S.pts.length>=3)S=Object.assign(clone(DEF_STATE),d.S);if(Array.isArray(d.Z)&&d.Z.length)Z=d.Z;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,Z}))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>(isFinite(n)?n:0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const zone=()=>Z.find(z=>z.id===S.zoneId)||Z[0];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- geometry ---------- */
+function sArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1];}return a/2;}
+function centroid(P){let a=0,cx=0,cy=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],c=p[0]*q[1]-q[0]*p[1];a+=c;cx+=(p[0]+q[0])*c;cy+=(p[1]+q[1])*c;}a/=2;if(Math.abs(a)<1e-9)return P[0];return [cx/(6*a),cy/(6*a)];}
+function clip(poly,a,n,d){const out=[],f=p=>(p[0]-a[0])*n[0]+(p[1]-a[1])*n[1]-d;
+  for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],fp=f(p),fq=f(q);
+    if(fp>=0)out.push(p);
+    if((fp>=0)!==(fq>=0)){const t=fp/(fp-fq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]);}}
+  return out;}
+function normalizeCCW(){if(sArea(S.pts)<0){const n=S.pts.length,old=S.street.slice();S.pts.reverse();S.street=S.pts.map((_,j)=>old[((n-2-j)%n+n)%n]);}}
+function isConvex(P){let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],c=P[(i+2)%P.length];const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(Math.abs(cr)<1e-9)continue;const sg=Math.sign(cr);if(s===0)s=sg;else if(sg!==s)return false;}return true;}
+
+/* ---------- model ---------- */
+function model(){
+  const z=zone(), n=S.pts.length;
+  // work on a CCW copy; map edge index back to S
+  let P=S.pts.map(p=>p.slice()), map=[...Array(n).keys()];
+  if(sArea(P)<0){P=P.slice().reverse();map=P.map((_,j)=>((n-2-j)%n+n)%n);}
+  const land=Math.abs(sArea(P));
+  const outs=[],ins=[],lens=[];
+  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;lens.push(L);outs.push([dy/L,-dx/L]);ins.push([-dy/L,dx/L]);}
+  let F=[0,0],hasStreet=false;
+  for(let i=0;i<n;i++)if(S.street[map[i]]){F[0]+=outs[i][0]*lens[i];F[1]+=outs[i][1]*lens[i];hasStreet=true;}
+  const FL=Math.hypot(F[0],F[1])||1;F=[F[0]/FL,F[1]/FL];
+  const roleLocal=[],sb=[];
+  for(let i=0;i<n;i++){let r;if(S.street[map[i]])r='front';else if(hasStreet&&(outs[i][0]*F[0]+outs[i][1]*F[1])<-0.7)r='rear';else r='side';
+    roleLocal.push(r);sb.push(r==='front'?z.front:r==='rear'?z.rear:z.side);}
+  let env=P.map(p=>p.slice());
+  for(let i=0;i<n&&env.length;i++)env=clip(env,P[i],ins[i],sb[i]);
+  const envA=env.length>=3?Math.abs(sArea(env)):0;
+  const covA=land*z.cov/100;
+  const floorA=Math.min(covA,envA);
+  const governs=envA<=0?'none':(covA<=envA?'cov':'env');
+  let fp=[];
+  if(envA>0){const c=centroid(env),s=Math.sqrt(floorA/envA);fp=env.map(p=>[c[0]+(p[0]-c[0])*s,c[1]+(p[1]-c[1])*s]);}
+  const floors=Math.max(1,Math.min(S.floors|0,z.floors));
+  const eff=S.fin.eff/100;
+  const gfa=floorA*floors, sell=gfa*eff;
+  const aptsPerFloor=Math.max(0,Math.floor(floorA*eff/Math.max(30,S.apt)));
+  const apts=aptsPerFloor*floors, parking=Math.ceil(apts*z.park);
+  // finance
+  const f=S.fin;
+  const cBuild=gfa*f.cost, cLand=land*f.land, cPermit=gfa*f.permit, cEng=cBuild*f.eng/100, cCont=cBuild*f.cont/100;
+  const totalCost=cBuild+cLand+cPermit+cEng+cCont, revenue=sell*f.price;
+  const surplus=revenue-cBuild, profit=revenue-totalCost;
+  // roles back in S edge order
+  const roles=Array(n),sbS=Array(n),lensS=Array(n);
+  for(let i=0;i<n;i++){roles[map[i]]=roleLocal[i];sbS[map[i]]=sb[i];lensS[map[i]]=lens[i];}
+  return {z,land,env,envA,covA,floorA,governs,fp,floors,gfa,sell,aptsPerFloor,apts,parking,hasStreet,roles,sb:sbS,lens:lensS,convex:isConvex(P),
+    cBuild,cLand,cPermit,cEng,cCont,totalCost,revenue,surplus,profit,
+    margin:revenue>0?profit/revenue:0, roi:totalCost>0?profit/totalCost:0, breakeven:sell>0?totalCost/sell:0};
+}
+
+/* ---------- plan view ---------- */
+const plan=$('plan');let VB=null,drag=-1;
+function computeVB(){const xs=S.pts.map(p=>p[0]),ys=S.pts.map(p=>p[1]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  let w=maxX-minX,h=maxY-minY;const pad=Math.max(w,h)*0.16+5;
+  let x0=minX-pad,y0=-(maxY+pad),W=w+2*pad,H=h+2*pad;
+  if(W/H<4/3){const nw=H*4/3;x0-=(nw-W)/2;W=nw;}else{const nh=W*3/4;y0-=(nh-H)/2;H=nh;}
+  VB={x:x0,y:y0,w:W,h:H};}
+const pt=p=>`${p[0].toFixed(3)},${(-p[1]).toFixed(3)}`;
+const ROLE={front:'أمامي',side:'جانبي',rear:'خلفي'};
+function renderPlan(M){
+  if(!VB)computeVB();
+  const k=VB.w/640, n=S.pts.length;let s='';
+  plan.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+  // grid 5m
+  const gx0=Math.floor(VB.x/5)*5,gy0=Math.floor(VB.y/5)*5;
+  for(let x=gx0;x<=VB.x+VB.w;x+=5)s+=`<line x1="${x}" y1="${VB.y}" x2="${x}" y2="${VB.y+VB.h}" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  for(let y=gy0;y<=VB.y+VB.h;y+=5)s+=`<line x1="${VB.x}" y1="${y}" x2="${VB.x+VB.w}" y2="${y}" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  // streets
+  const sgn=sArea(S.pts)>=0?1:-1;
+  for(let i=0;i<n;i++)if(S.street[i]){const a=S.pts[i],b=S.pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,o=[sgn*dy/L,-sgn*dx/L],w=6,e=[dx/L*3,dy/L*3];
+    const A=[a[0]-e[0],a[1]-e[1]],B=[b[0]+e[0],b[1]+e[1]];
+    s+=`<polygon points="${pt([A[0]+o[0]*0.6,A[1]+o[1]*0.6])} ${pt([B[0]+o[0]*0.6,B[1]+o[1]*0.6])} ${pt([B[0]+o[0]*w,B[1]+o[1]*w])} ${pt([A[0]+o[0]*w,A[1]+o[1]*w])}" fill="var(--street)"/>`;
+    const m1=[A[0]+o[0]*(w*0.55+0.3),A[1]+o[1]*(w*0.55+0.3)],m2=[B[0]+o[0]*(w*0.55+0.3),B[1]+o[1]*(w*0.55+0.3)];
+    s+=`<line x1="${m1[0]}" y1="${-m1[1]}" x2="${m2[0]}" y2="${-m2[1]}" stroke="var(--street-line)" stroke-width="1.5" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`;
+    const mid=[(a[0]+b[0])/2+o[0]*(w*0.3+0.3),(a[1]+b[1])/2+o[1]*(w*0.3+0.3)];
+    s+=`<text x="${mid[0]}" y="${-mid[1]}" font-size="${12*k}" text-anchor="middle" dominant-baseline="middle" fill="var(--ink)" font-family="IBM Plex Sans Arabic,Tahoma">شارع</text>`;}
+  // plot
+  s+=`<polygon points="${S.pts.map(pt).join(' ')}" fill="var(--plot)" stroke="var(--plot-line)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  if(M.env.length>=3)s+=`<polygon points="${M.env.map(pt).join(' ')}" fill="none" stroke="var(--ochre)" stroke-width="1.8" stroke-dasharray="7 5" vector-effect="non-scaling-stroke"/>`;
+  if(M.fp.length>=3){s+=`<polygon points="${M.fp.map(pt).join(' ')}" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`;
+    const c=centroid(M.fp);
+    s+=`<text x="${c[0]}" y="${-c[1]}" font-size="${13*k}" text-anchor="middle" dominant-baseline="middle" fill="var(--teal)" font-weight="600" font-family="IBM Plex Mono,monospace" direction="ltr" unicode-bidi="isolate">${fmt(M.floorA)} m²</text>`;}
+  // edge labels
+  for(let i=0;i<n;i++){const a=S.pts[i],b=S.pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,inn=[-sgn*dy/L,sgn*dx/L];
+    const m=[(a[0]+b[0])/2+inn[0]*14*k,(a[1]+b[1])/2+inn[1]*14*k];
+    let ang=Math.atan2(-dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+    s+=`<text x="${m[0]}" y="${-m[1]}" transform="rotate(${ang.toFixed(1)} ${m[0]} ${-m[1]})" font-size="${10.5*k}" text-anchor="middle" dominant-baseline="middle" fill="var(--muted)" font-family="IBM Plex Sans Arabic,Tahoma">${fmt(L,1)} م · ${ROLE[M.roles[i]]} ${fmt(M.sb[i],1)} م</text>`;}
+  // hit edges
+  for(let i=0;i<n;i++){const a=S.pts[i],b=S.pts[(i+1)%n];
+    s+=`<line class="edge-hit" data-e="${i}" x1="${a[0]}" y1="${-a[1]}" x2="${b[0]}" y2="${-b[1]}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke"><title>اضغط لتبديل: شارع / بدون شارع</title></line>`;}
+  // vertices
+  S.pts.forEach((p,i)=>{s+=`<circle class="vtx" data-v="${i}" cx="${p[0]}" cy="${-p[1]}" r="${7*k}" fill="var(--surface)" stroke="var(--plot-line)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;});
+  // north arrow + scale bar
+  const nx=VB.x+VB.w-26*k,ny=VB.y+30*k;
+  s+=`<g stroke="var(--ink)" fill="var(--ink)"><line x1="${nx}" y1="${ny+18*k}" x2="${nx}" y2="${ny-14*k}" stroke-width="1.4" vector-effect="non-scaling-stroke"/><polygon points="${nx},${ny-18*k} ${nx-5*k},${ny-8*k} ${nx+5*k},${ny-8*k}" stroke="none"/></g><text x="${nx}" y="${ny+30*k}" font-size="${11*k}" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace" direction="ltr" unicode-bidi="isolate">N</text>`;
+  const sx=VB.x+18*k,sy=VB.y+VB.h-18*k;
+  s+=`<rect x="${sx}" y="${sy-3*k}" width="5" height="${6*k}" fill="var(--ink)"/><rect x="${sx+5}" y="${sy-3*k}" width="5" height="${6*k}" fill="none" stroke="var(--ink)" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${sx}" y="${sy-9*k}" font-size="${10*k}" fill="var(--ink)" font-family="IBM Plex Mono,monospace" direction="ltr" unicode-bidi="isolate">0</text><text x="${sx+10}" y="${sy-9*k}" font-size="${10*k}" text-anchor="middle" fill="var(--ink)" font-family="IBM Plex Mono,monospace" direction="ltr" unicode-bidi="isolate">10 m</text>`;
+  plan.innerHTML=s;
+}
+function svgPoint(e){const p=plan.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const r=p.matrixTransform(plan.getScreenCTM().inverse());return [r.x,-r.y];}
+plan.addEventListener('pointerdown',e=>{const v=e.target.getAttribute&&e.target.getAttribute('data-v');
+  if(v!==null&&v!==undefined){drag=+v;plan.setPointerCapture(e.pointerId);e.preventDefault();return;}
+  const ed=e.target.getAttribute&&e.target.getAttribute('data-e');
+  if(ed!==null&&ed!==undefined){S.street[+ed]=!S.street[+ed];update();}});
+plan.addEventListener('pointermove',e=>{if(drag<0)return;const p=svgPoint(e);S.pts[drag]=[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10];update(false);});
+const endDrag=()=>{if(drag<0)return;drag=-1;normalizeCCW();VB=null;update();};
+plan.addEventListener('pointerup',endDrag);plan.addEventListener('pointercancel',endDrag);
+
+/* ---------- iso view ---------- */
+function renderIso(M){
+  const iso=$('iso'),H=M.floors*3.2,c30=Math.cos(Math.PI/6),s30=0.5;
+  const pr=(p,z)=>[(p[0]-p[1])*c30,-(p[0]+p[1])*s30-z];
+  const all=[];S.pts.forEach(p=>{all.push(pr(p,0));});M.fp.forEach(p=>all.push(pr(p,H)));
+  const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  let w=x1-x0,h=y1-y0;const pad=Math.max(w,h)*0.1+2;x0-=pad;y0-=pad;w+=2*pad;h+=2*pad;
+  if(w/h<4/3){const nw=h*4/3;x0-=(nw-w)/2;w=nw;}else{const nh=w*3/4;y0-=(nh-h)/2;h=nh;}
+  iso.setAttribute('viewBox',`${x0} ${y0} ${w} ${h}`);
+  const P=(arr)=>arr.map(q=>q[0].toFixed(3)+','+q[1].toFixed(3)).join(' ');
+  let s='';const n=S.pts.length,sgn=sArea(S.pts)>=0?1:-1;
+  for(let i=0;i<n;i++)if(S.street[i]){const a=S.pts[i],b=S.pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,o=[sgn*dy/L,-sgn*dx/L];
+    s+=`<polygon points="${P([pr([a[0]+o[0]*0.6,a[1]+o[1]*0.6],0),pr([b[0]+o[0]*0.6,b[1]+o[1]*0.6],0),pr([b[0]+o[0]*6,b[1]+o[1]*6],0),pr([a[0]+o[0]*6,a[1]+o[1]*6],0)])}" fill="var(--street)"/>`;}
+  s+=`<polygon points="${P(S.pts.map(p=>pr(p,0)))}" fill="var(--plot)" stroke="var(--plot-line)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  if(M.env.length>=3)s+=`<polygon points="${P(M.env.map(p=>pr(p,0)))}" fill="none" stroke="var(--ochre)" stroke-width="1.3" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
+  if(M.fp.length>=3){
+    const F=M.fp,m=F.length,fs=sArea(F)>=0?1:-1,faces=[];
+    for(let i=0;i<m;i++){const a=F[i],b=F[(i+1)%m],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,o=[fs*dy/L,-fs*dx/L];
+      if(o[0]+o[1]<-1e-6)faces.push({a,b,o,d:(a[0]+a[1]+b[0]+b[1])/2});}
+    faces.sort((u,v)=>v.d-u.d);
+    faces.forEach(f=>{const cls=(f.o[0]<f.o[1])?'var(--face1)':'var(--face2)';
+      s+=`<polygon points="${P([pr(f.a,0),pr(f.b,0),pr(f.b,H),pr(f.a,H)])}" fill="${cls}" stroke="var(--surface)" stroke-width="0.8" vector-effect="non-scaling-stroke"/>`;
+      for(let k=1;k<M.floors;k++){const z=k*3.2,p1=pr(f.a,z),p2=pr(f.b,z);s+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="var(--surface)" stroke-opacity=".55" stroke-width="1" vector-effect="non-scaling-stroke"/>`;}});
+    s+=`<polygon points="${P(F.map(p=>pr(p,H)))}" fill="var(--top)" stroke="var(--surface)" stroke-width="0.8" vector-effect="non-scaling-stroke"/>`;
+  }
+  iso.innerHTML=s;
+  $('isoH').textContent=`${M.floors} × 3.2 = ${fmt(H,1)} m`;
+}
+
+/* ---------- panels ---------- */
+function renderTiles(M){
+  const gov=M.governs==='cov'?'<span class="chip info">تحكمها نسبة البناء</span>':M.governs==='env'?'<span class="chip warn">تحكمها الارتدادات</span>':'<span class="chip bad">لا مساحة للبناء</span>';
+  const t=[
+    ['مساحة الأرض',fmt(M.land),'م²'],
+    ['المساحة داخل الارتدادات',fmt(M.envA),'م²'],
+    ['مساحة الطابق',fmt(M.floorA),'م²',gov,true],
+    ['عدد الطوابق',M.floors,''],
+    ['إجمالي البناء',fmt(M.gfa),'م²','',true],
+    ['المساحة القابلة للبيع',fmt(M.sell),'م²'],
+    ['عدد الشقق التقديري',M.apts,'',`<span class="hint num">${M.aptsPerFloor} × ${M.floors}</span>`],
+    ['مواقف مطلوبة',M.parking,'','<span class="hint">≈ '+fmt(M.parking*25)+' م² مواقف</span>']
+  ];
+  $('tiles').innerHTML=t.map(x=>`<div class="tile${x[4]?' key':''}"><div class="k">${x[0]}</div><div class="v">${x[1]} <small>${x[2]}</small></div>${x[3]?`<div>${x[3]}</div>`:''}</div>`).join('');
+}
+function renderChecks(M){
+  const z=M.z,L=[];
+  L.push(M.land>=z.minArea-0.5?['ok','مطابق','مساحة القطعة',`${fmt(M.land)} م² ≥ الحد الأدنى لتصنيف ${z.name} (${fmt(z.minArea)} م²).`]
+                          :['warn','للمراجعة','مساحة القطعة',`${fmt(M.land)} م² أقل من الحد الأدنى لتصنيف ${z.name} (${fmt(z.minArea)} م²). قد تنطبق أحكام القطع القائمة أو تحتاج موافقة لجنة التنظيم.`]);
+  L.push(M.hasStreet?['ok','محدد','الواجهة على الشارع',`الارتداد الأمامي ${fmt(z.front,1)} م على ${M.roles.filter(r=>r==='front').length} ضلع.`]
+                    :['bad','ناقص','الواجهة على الشارع','لم يُحدَّد أي ضلع على شارع. اضغط على الضلع المطل على الشارع في المخطط.']);
+  L.push(M.governs==='env'?['info','ملاحظة','الارتدادات تحدّ مساحة الطابق',`نسبة البناء تسمح بـ ${fmt(M.covA)} م² لكن المساحة داخل الارتدادات ${fmt(M.envA)} م² فقط.`]
+        :M.governs==='cov'?['ok','مطابق','نسبة البناء',`${z.cov}% من الأرض = ${fmt(M.covA)} م² وتتسع داخل الارتدادات (${fmt(M.envA)} م²).`]
+        :['bad','غير ممكن','المساحة القابلة للبناء','الارتدادات لا تترك مساحة للبناء على هذه القطعة.']);
+  L.push(S.floors>z.floors?['warn','تم التقليص','عدد الطوابق',`الحد الأقصى في التصنيف ${z.floors} طوابق، وتم الحساب على ${z.floors}.`]
+                          :['ok','مطابق','عدد الطوابق',`${M.floors} من أصل ${z.floors} طوابق مسموحة.`]);
+  L.push(['info','للتصميم','المواقف',`${M.parking} موقف لـ ${M.apts} شقة. تحتاج حوالي ${fmt(M.parking*25)} م² في التسوية أو الطابق الأرضي، وهي غير محسوبة في التكلفة بعد.`]);
+  if(!M.convex)L.push(['info','ملاحظة','شكل القطعة','القطعة غير منتظمة (غير محدبة)، وخط الارتداد محسوب بطريقة متحفظة.']);
+  L.push(z.src&&z.src.trim()?['ok','موثق','مصدر الاشتراطات',esc(z.src)]
+                            :['warn','بحاجة إلى تحقق','مصدر الاشتراطات','قيم هذا التصنيف تجريبية ولم يُذكر مصدرها. أدخل المصدر في تبويب «الاشتراطات التنظيمية».']);
+  $('checks').innerHTML=L.map(x=>`<li><span class="chip ${x[0]}">${x[1]}</span><div><div class="t">${x[2]}</div><div class="d">${x[3]}</div></div></li>`).join('');
+}
+function renderFin(M){
+  const max=Math.max(M.totalCost,M.revenue)||1,w=v=>(v/max*100).toFixed(2)+'%';
+  $('bars').innerHTML=`
+   <div class="bar-row"><div class="lbl"><span>التكلفة الكلية</span><span class="num">${fmt(M.totalCost)} ₪</span></div>
+     <div class="bar"><span class="seg-build" style="width:${w(M.cBuild)}"></span><span class="seg-land" style="width:${w(M.cLand)}"></span><span class="seg-fees" style="width:${w(M.cPermit+M.cEng)}"></span><span class="seg-cont" style="width:${w(M.cCont)}"></span></div></div>
+   <div class="bar-legend"><span><i class="seg-build"></i>البناء ${fmt(M.cBuild)}</span><span><i class="seg-land"></i>الأرض ${fmt(M.cLand)}</span><span><i class="seg-fees"></i>رسوم وأتعاب ${fmt(M.cPermit+M.cEng)}</span><span><i class="seg-cont"></i>طوارئ ${fmt(M.cCont)}</span></div>
+   <div class="bar-row"><div class="lbl"><span>إيرادات البيع</span><span class="num">${fmt(M.revenue)} ₪</span></div>
+     <div class="bar"><span class="seg-rev" style="width:${w(M.revenue)}"></span></div></div>`;
+  const p=$('profit');p.classList.toggle('neg',M.profit<0);
+  p.innerHTML=`
+   <div><div class="k">الفائض قبل الأرض والرسوم</div><div class="v">${fmt(M.surplus)} ₪</div></div>
+   <div><div class="k">صافي الربح المتوقع</div><div class="v">${fmt(M.profit)} ₪</div></div>
+   <div><div class="k">هامش الربح / العائد على الاستثمار</div><div class="v">${fmt(M.margin*100,1)}% / ${fmt(M.roi*100,1)}%</div></div>
+   <div><div class="k">سعر التعادل للمتر</div><div class="v">${fmt(M.breakeven)} ₪</div></div>`;
+}
+function renderVT(){
+  const n=S.pts.length;
+  $('vtBody').innerHTML=S.pts.map((p,i)=>`<tr><td class="num">${i+1}</td>
+    <td><input type="number" step="0.1" data-vx="${i}" value="${p[0]}" aria-label="X ${i+1}"></td>
+    <td><input type="number" step="0.1" data-vy="${i}" value="${p[1]}" aria-label="Y ${i+1}"></td>
+    <td><input type="checkbox" data-st="${i}" ${S.street[i]?'checked':''} aria-label="شارع ${i+1}"></td>
+    <td>${n>3?`<button class="icon-btn" data-del="${i}" aria-label="حذف">×</button>`:''}</td></tr>`).join('');
+}
+function renderRules(){
+  const f=['minArea','cov','floors','front','side','rear','park'];
+  $('rulesBody').innerHTML=Z.map((z,r)=>`<tr><td><strong>${esc(z.name)}</strong></td>${f.map(k=>`<td><input type="number" step="${k==='park'?0.5:k==='cov'?1:k==='floors'?1:0.5}" data-r="${r}" data-k="${k}" value="${z[k]}" aria-label="${esc(z.name)} ${k}"></td>`).join('')}
+    <td><input class="src" data-r="${r}" data-k="src" value="${esc(z.src)}" placeholder="قيمة تجريبية — اكتب المادة/المخطط" aria-label="المصدر"></td></tr>`).join('');
+}
+function renderZoneSelect(){$('zone').innerHTML=Z.map(z=>`<option value="${z.id}" ${z.id===S.zoneId?'selected':''}>${esc(z.name)}</option>`).join('');}
+
+let lastM=null;
+function reportRows(M){
+  const z=M.z;
+  return [
+   ['الموقع',[['المحافظة / الهيئة المحلية',$('muni').value],['الحوض',S.basin||'—'],['رقم القطعة',S.parcel||'—'],['مساحة الأرض',fmt(M.land)+' م²'],['التصنيف',z.name]]],
+   ['الاشتراطات المطبقة',[['نسبة البناء',z.cov+'%'],['أقصى عدد طوابق',z.floors],['الارتدادات (أمامي / جانبي / خلفي)',`${z.front} / ${z.side} / ${z.rear} م`],['مواقف لكل شقة',z.park],['المصدر',z.src&&z.src.trim()?z.src:'قيم تجريبية — بحاجة إلى تحقق']]],
+   ['الإمكانيات البنائية',[['المساحة داخل الارتدادات',fmt(M.envA)+' م²'],['مساحة الطابق',fmt(M.floorA)+' م²'],['عدد الطوابق',M.floors],['إجمالي البناء',fmt(M.gfa)+' م²'],['المساحة القابلة للبيع',fmt(M.sell)+' م²'],['عدد الشقق التقديري',`${M.apts} (${M.aptsPerFloor} في الطابق)`],['مواقف مطلوبة',M.parking]]],
+   ['الجدوى التقديرية',[['تكلفة البناء',fmt(M.cBuild)+' ₪'],['تكلفة الأرض',fmt(M.cLand)+' ₪'],['رسوم وأتعاب',fmt(M.cPermit+M.cEng)+' ₪'],['احتياطي طوارئ',fmt(M.cCont)+' ₪'],['التكلفة الكلية',fmt(M.totalCost)+' ₪'],['إيرادات البيع',fmt(M.revenue)+' ₪'],['صافي الربح المتوقع',fmt(M.profit)+' ₪'],['هامش الربح',fmt(M.margin*100,1)+'%'],['سعر التعادل للمتر',fmt(M.breakeven)+' ₪']]],
+   ['الافتراضات',[['تكلفة البناء للمتر',fmt(S.fin.cost)+' ₪'],['سعر بيع المتر',fmt(S.fin.price)+' ₪'],['كفاءة المساحة القابلة للبيع',S.fin.eff+'%'],['سعر متر الأرض',fmt(S.fin.land)+' ₪'],['ارتفاع الطابق','3.2 م']]]
+  ];
+}
+function renderReport(M){
+  const d=new Date().toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+  $('reportBody').innerHTML=`<h2>دراسة أولية لقطعة أرض</h2><div class="meta">بُنيان • ${d}</div>`+
+    reportRows(M).map(([h,rows])=>`<h3>${h}</h3><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`).join('')+
+    `<p class="note" style="margin-top:20px">هذا التقرير استرشادي ومبني على قيم افتراضية. لا يحل محل التصميم الهندسي المعتمد أو موافقات الجهات المختصة.</p>`;
+}
+function reportText(M){
+  return 'بُنيان — دراسة أولية لقطعة أرض\n'+reportRows(M).map(([h,rows])=>`\n${h}\n`+rows.map(r=>`- ${r[0]}: ${r[1]}`).join('\n')).join('\n')+
+    '\n\nتقرير استرشادي مبني على قيم افتراضية، ولا يحل محل التصميم الهندسي المعتمد أو موافقات الجهات المختصة.';
+}
+
+function update(full=true){
+  const z=zone();
+  $('floors').max=z.floors;
+  $('floorHint').textContent=`الحد الأقصى في ${z.name}: ${z.floors} طوابق، نسبة البناء ${z.cov}%.`;
+  const M=model();lastM=M;
+  renderPlan(M);renderIso(M);renderTiles(M);renderChecks(M);renderFin(M);
+  if(full){renderVT();renderReport(M);save();}
+}
+
+/* ---------- inputs ---------- */
+$('floors').value=S.floors;$('apt').value=S.apt;$('basin').value=S.basin;$('parcel').value=S.parcel;
+document.querySelectorAll('[data-fin]').forEach(el=>{el.value=S.fin[el.dataset.fin];
+  el.addEventListener('input',()=>{const v=parseFloat(el.value);if(!isNaN(v)){S.fin[el.dataset.fin]=v;update();}});});
+$('floors').addEventListener('input',()=>{const v=parseInt($('floors').value);if(v>0){S.floors=v;update();}});
+$('apt').addEventListener('input',()=>{const v=parseFloat($('apt').value);if(v>0){S.apt=v;update();}});
+$('basin').addEventListener('input',()=>{S.basin=$('basin').value;update();});
+$('parcel').addEventListener('input',()=>{S.parcel=$('parcel').value;update();});
+$('zone').addEventListener('change',()=>{S.zoneId=$('zone').value;const z=zone();if(S.floors>z.floors){S.floors=z.floors;$('floors').value=S.floors;}update();});
+$('rectBtn').addEventListener('click',()=>{const w=parseFloat($('rw').value),d=parseFloat($('rd').value);if(!(w>0&&d>0))return;
+  S.pts=[[0,0],[w,0],[w,d],[0,d]];S.street=[true,false,false,false];VB=null;update();});
+$('vtBody').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.vx!==undefined){const v=parseFloat(t.value);if(!isNaN(v))S.pts[+t.dataset.vx][0]=v;}
+  else if(t.dataset.vy!==undefined){const v=parseFloat(t.value);if(!isNaN(v))S.pts[+t.dataset.vy][1]=v;}
+  else if(t.dataset.st!==undefined){S.street[+t.dataset.st]=t.checked;}
+  normalizeCCW();VB=null;update();});
+$('vtBody').addEventListener('click',e=>{const d=e.target.dataset&&e.target.dataset.del;if(d===undefined)return;
+  const i=+d;S.pts.splice(i,1);S.street.splice(i,1);VB=null;update();});
+$('addV').addEventListener('click',()=>{const n=S.pts.length;let bi=0,bl=0;
+  for(let i=0;i<n;i++){const a=S.pts[i],b=S.pts[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>bl){bl=l;bi=i;}}
+  const a=S.pts[bi],b=S.pts[(bi+1)%n];S.pts.splice(bi+1,0,[Math.round((a[0]+b[0])*5)/10,Math.round((a[1]+b[1])*5)/10]);S.street.splice(bi+1,0,S.street[bi]);VB=null;update();});
+
+$('rulesBody').addEventListener('input',e=>{const t=e.target,r=+t.dataset.r,k=t.dataset.k;if(isNaN(r)||!k)return;
+  if(k==='src')Z[r].src=t.value;else{const v=parseFloat(t.value);if(isNaN(v))return;Z[r][k]=v;}
+  update();});
+$('resetRules').addEventListener('click',()=>{Z=clone(DEF_ZONES);renderRules();renderZoneSelect();update();});
+
+/* ---------- DXF ---------- */
+function parseDXF(txt){
+  const L=txt.split(/\r?\n/),polys=[];let cur=null,mode=null,inV=false,px=null;
+  for(let i=0;i+1<L.length;i+=2){const c=L[i].trim(),v=L[i+1].trim();
+    if(c==='0'){
+      if(v==='LWPOLYLINE'){cur=[];polys.push(cur);mode='lw';}
+      else if(v==='POLYLINE'){cur=[];polys.push(cur);mode='pl';inV=false;}
+      else if(v==='VERTEX'&&mode==='pl'){inV=true;}
+      else{if(mode==='lw'||v==='SEQEND'||mode==='pl'){mode=null;cur=null;}}
+      px=null;continue;}
+    if(!cur||(mode==='pl'&&!inV))continue;
+    if(c==='10')px=parseFloat(v);else if(c==='20'&&px!==null){cur.push([px,parseFloat(v)]);px=null;}}
+  let best=null,ba=0;
+  polys.forEach(p=>{if(p.length>2){const f=p[0],l=p[p.length-1];if(Math.hypot(f[0]-l[0],f[1]-l[1])<1e-6)p.pop();}
+    if(p.length>=3){const a=Math.abs(sArea(p));if(a>ba){ba=a;best=p;}}});
+  return best;
+}
+$('dxf').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const rd=new FileReader();
+  rd.onload=()=>{let p=parseDXF(String(rd.result));const msg=$('dxfMsg');
+    if(!p){msg.textContent='لم يُعثر على مضلّع مغلق في الملف. تأكد أن حدود الأرض مرسومة كـ Polyline.';return;}
+    let unit='';if(Math.abs(sArea(p))>1e6){p=p.map(q=>[q[0]/1000,q[1]/1000]);unit=' (تم التحويل من مم إلى م)';}
+    const mx=Math.min(...p.map(q=>q[0])),my=Math.min(...p.map(q=>q[1]));
+    S.pts=p.map(q=>[Math.round((q[0]-mx)*100)/100,Math.round((q[1]-my)*100)/100]);
+    S.street=S.pts.map(()=>false);normalizeCCW();
+    let lo=0,ly=Infinity;const n=S.pts.length;for(let i=0;i<n;i++){const m=(S.pts[i][1]+S.pts[(i+1)%n][1])/2;if(m<ly){ly=m;lo=i;}}
+    S.street[lo]=true;VB=null;update();
+    msg.textContent=`تمت قراءة «${file.name}»: ${n} زوايا، ${fmt(Math.abs(sArea(S.pts)))} م²${unit}. حدّد ضلع الشارع إن لزم.`;};
+  rd.readAsText(file);e.target.value='';});
+
+/* ---------- tabs & copy ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+  ['study','rules','report'].forEach(id=>$(id).hidden=(id!==b.dataset.tab));
+  if(b.dataset.tab==='study'){VB=null;update();}}));
+$('copyBtn').addEventListener('click',()=>{const t=reportText(lastM||model()),fb=$('copyFallback');
+  const fallback=()=>{fb.hidden=false;fb.value=t;fb.focus();fb.select();$('copyMsg').textContent='انسخ النص من المربع أدناه.';};
+  try{navigator.clipboard.writeText(t).then(()=>{$('copyMsg').textContent='تم نسخ الملخص.';},fallback);}catch(e){fallback();}});
+
+normalizeCCW();renderZoneSelect();renderRules();update();
+})();
+</script>
